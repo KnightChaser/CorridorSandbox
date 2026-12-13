@@ -6,12 +6,12 @@
 
 - Last updated: 2026-12-14T08:17:17+09:00
 - Agent / model: Codex / GPT-6
-- Branch / HEAD before checkpoint commit: `main` / `2a65540`
-- Last accepted task: Task 05 — Grab, drop and throw
-- Current authorized task: Task 06 — Generic impact and damage only
-- Overall status: READY_FOR_REVIEW
-- Pending user review: Task 06 panel, impact log and marks
-- Recommended next task: Task 07 — Glass and vending machine after acceptance and authorization
+- Branch / HEAD before checkpoint commit: `main` / `a35e13c`
+- Last accepted task: Task 06 — Generic impact and damage
+- Current authorized task: Task 07 — Glass and vending machine only
+- Overall status: IN_PROGRESS
+- Pending user review: none
+- Recommended next task: Task 07 — Glass and vending machine (authorized)
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
@@ -28,8 +28,8 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 03 | PBR and lighting | 02 | ACCEPTED |
 | 04 | Procedural props | 03 | ACCEPTED |
 | 05 | Grab, drop and throw | 04 | ACCEPTED |
-| 06 | Generic impact and damage | 05 | READY_FOR_REVIEW |
-| 07 | Glass and vending machine | 06 | NOT_STARTED |
+| 06 | Generic impact and damage | 05 | ACCEPTED |
+| 07 | Glass and vending machine | 06 | IN_PROGRESS |
 | 08 | Special props and lighting | 07 | NOT_STARTED |
 | 09 | Equippable sandbox tools | 08 | NOT_STARTED |
 | 10 | Soundscape and audio events | 09 | NOT_STARTED |
@@ -45,7 +45,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | `npm.cmd run build` | PASS | Vite 727 ms, large chunk warning |
 | `npm.cmd run test:e2e` | PASS | Chromium startup smoke 1/1 in 11.8 s, terminal color warning |
 | `git diff --cached --check` | PASS | Checked each commit |
-| Manual play | PENDING | Task 06 steps below |
+| Manual play | PASS | User verified impact debug output and orange panel experiment |
 
 ## Open issues / decisions
 
@@ -56,12 +56,12 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 
 ### Task 06 — Generic impact and damage (2026-12-14T08:17:17+09:00)
 
-- Codex / GPT-6 on main, clean start at febe1e0. User authorized Task 06 only. READY_FOR_REVIEW.
+- Codex / GPT-6 on main, clean start at febe1e0. ACCEPTED. User verified object collision debug output and successful orange panel experiment.
 - Feature `a75f441`. `src/engine/physics/impacts.ts` samples Rapier 0.21 contact force magnitude (N) times the fixed timestep (s) as approximate impulse points. Ignore held props, self hits and values below 2. Keep strongest source/target/component hit per tick, with an eight-tick cooldown allowing threshold crossings. Queue one-shot component responses and recheck validity before applying.
 - `src/entities/testPanel.ts` and `src/worlds/corridor/descriptors.ts` add an orange west-wall panel. At 16 points its face and collider disappear once. Frame and wall remain. No glass fracture or machine changes. `src/engine/rendering/impactMarks.ts` retains shell marks from 12 points in batches until reset. `src/engine/state/worldSession.ts` owns event and rendering lifecycle. `src/main.ts` and `src/ui/hud.ts` display the last four hits in F3.
 - Tests `2a65540`, `tests/impacts.test.ts`. Initial `npm.cmd test -- tests/impacts.test.ts` passed 4/5. Chair struck face then frame on distinct ticks. Corrected assertion to count face hits separately. Full validation above includes chair and extinguisher throws, light bump, frame, settling, stale commands, missing mappings, reset and mark batches.
-- Manual review pending. Launch with `npm run dev`, carry a chair past the final window to the orange panel on the left opposite the TV (z = -8). Enable F3 and F4. Nudge gently, then right-click to throw at the center from a few steps away. Check a single face break, retained frame, no resting spam and persistent marks after hard wall hits. Reset, check restoration and cleared history/marks, then repeat with the extinguisher.
-- No dependencies or assets added. Task 07 awaits acceptance and authorization.
+- Manual review confirmed. Launch with `npm run dev`, carry a chair past the final window to the orange panel on the left opposite the TV (z = -8). Enable F3 and F4. Nudge gently, then right-click to throw at the center from a few steps away. Check a single face break, retained frame, no resting spam and persistent marks after hard wall hits. Reset, check restoration and cleared history/marks, then repeat with the extinguisher.
+- No dependencies or assets added. Task 07 authorized by user.
 
 ### Task 05 — Grab, drop and throw (2026-12-14T08:08:26+09:00)
 
