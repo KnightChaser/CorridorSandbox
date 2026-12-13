@@ -1,0 +1,116 @@
+import type { PlayerInputState } from '../engine/physics/playerController';
+
+export interface InputControllerOptions {
+  canvas: HTMLCanvasElement;
+  onLookDelta: (dx: number, dy: number) => void;
+  onToggleDebugHud: () => void;
+  onToggleColliderDebug: () => void;
+  onPauseChange: (paused: boolean) => void;
+}
+
+export interface InputController {
+  getInputState: () => PlayerInputState;
+  isLocked: () => boolean;
+  requestLock: () => void;
+  dispose: () => void;
+}
+
+export function createInputController(options: InputControllerOptions): InputController {
+  const { canvas, onLookDelta, onToggleDebugHud, onToggleColliderDebug, onPauseChange } = options;
+  const pressedCodes = new Set<string>();
+
+  const clearHeldKeys = (): void => {
+    pressedCodes.clear();
+  };
+
+  const isLocked = (): boolean => document.pointerLockElement === canvas;
+
+  const requestLock = (): void => {
+    if (!isLocked() && typeof canvas.requestPointerLock === 'function') {
+      canvas.requestPointerLock();
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.code === 'F3') {
+      event.preventDefault();
+      onToggleDebugHud();
+      return;
+    }
+    if (event.code === 'F4') {
+      event.preventDefault();
+      onToggleColliderDebug();
+      return;
+    }
+    if (!isLocked()) {
+      return;
+    }
+    if (event.code === 'Space') {
+      event.preventDefault();
+    }
+    pressedCodes.add(event.code);
+  };
+
+  const handleKeyUp = (event: KeyboardEvent): void => {
+    pressedCodes.delete(event.code);
+  };
+
+  const handleMouseMove = (event: MouseEvent): void => {
+    if (!isLocked()) {
+      return;
+    }
+    onLookDelta(event.movementX, event.movementY);
+  };
+
+  const handlePointerLockChange = (): void => {
+    const locked = isLocked();
+    if (!locked) {
+      clearHeldKeys();
+    }
+    onPauseChange(!locked);
+  };
+
+  const handleBlur = (): void => {
+    clearHeldKeys();
+    if (isLocked() && typeof document.exitPointerLock === 'function') {
+      document.exitPointerLock();
+    }
+    onPauseChange(true);
+  };
+
+  const handleContextMenu = (event: MouseEvent): void => {
+    if (isLocked()) {
+      event.preventDefault();
+    }
+  };
+
+  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('mousemove', handleMouseMove);
+  window.addEventListener('blur', handleBlur);
+  document.addEventListener('pointerlockchange', handlePointerLockChange);
+  canvas.addEventListener('contextmenu', handleContextMenu);
+
+  return {
+    getInputState: (): PlayerInputState => ({
+      forward: pressedCodes.has('KeyW'),
+      backward: pressedCodes.has('KeyS'),
+      left: pressedCodes.has('KeyA'),
+      right: pressedCodes.has('KeyD'),
+      sprint: pressedCodes.has('ShiftLeft') || pressedCodes.has('ShiftRight'),
+      jump: pressedCodes.has('Space'),
+      crouch: pressedCodes.has('ControlLeft') || pressedCodes.has('ControlRight'),
+    }),
+    isLocked,
+    requestLock,
+    dispose: () => {
+      clearHeldKeys();
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('blur', handleBlur);
+      document.removeEventListener('pointerlockchange', handlePointerLockChange);
+      canvas.removeEventListener('contextmenu', handleContextMenu);
+    },
+  };
+}

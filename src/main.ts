@@ -1,34 +1,126 @@
 import './style.css';
 import { initRapier, createPhysicsWorld } from './engine/physics/rapier';
+import { createFixedStepRunner } from './engine/physics/fixedStep';
+import { createPlayerController } from './engine/physics/playerController';
 import { createRenderer } from './engine/rendering/renderer';
+import { createColliderDebugView } from './engine/rendering/debugColliders';
 import { createStatusOverlay } from './ui/statusOverlay';
-import { SIMULATION_CONFIG } from './worlds/corridor/config';
+import { createInputController } from './ui/inputController';
+import { createHud } from './ui/hud';
+import { CORRIDOR_CONFIG, SIMULATION_CONFIG } from './worlds/corridor/config';
+import { buildCorridorGraybox } from './worlds/corridor/buildCorridor';
 
 async function bootstrap(): Promise<void> {
   const appEl = document.getElementById('app');
   const canvas = document.getElementById('viewport');
   const overlayEl = document.getElementById('status-overlay');
+  const crosshairEl = document.getElementById('crosshair');
+  const pauseOverlayEl = document.getElementById('pause-overlay');
+  const resumeButtonEl = document.getElementById('resume-button');
+  const debugHudEl = document.getElementById('debug-hud');
 
-  if (!appEl || !(canvas instanceof HTMLCanvasElement) || !overlayEl) {
-    throw new Error('Required DOM elements (#app, #viewport, #status-overlay) are missing.');
+  if (
+    !appEl ||
+    !(canvas instanceof HTMLCanvasElement) ||
+    !overlayEl ||
+    !crosshairEl ||
+    !pauseOverlayEl ||
+    !(resumeButtonEl instanceof HTMLButtonElement) ||
+    !debugHudEl
+  ) {
+    throw new Error('Required DOM elements are missing.');
   }
 
   const overlay = createStatusOverlay(overlayEl);
-  overlay.showLoading('Loading physics (Rapier WASM) and WebGL 2 renderer...');
+  overlay.showLoading('Loading physics (Rapier WASM) and graybox corridor...');
 
   try {
     const rapier = await initRapier();
     const physicsWorld = createPhysicsWorld(rapier, SIMULATION_CONFIG.gravity);
+    physicsWorld.timestep = SIMULATION_CONFIG.fixedStepSeconds;
+
     const rendererHandle = createRenderer(canvas);
+    const corridor = buildCorridorGraybox(rendererHandle.scene, rapier, physicsWorld);
+    const colliderDebug = createColliderDebugView(rendererHandle.scene);
+    const player = createPlayerController(rapier, physicsWorld, CORRIDOR_CONFIG.spawn.position);
+    const fixedStep = createFixedStepRunner(
+      SIMULATION_CONFIG.fixedStepSeconds,
+      SIMULATION_CONFIG.maxSubsteps,
+    );
+
+    let paused = true;
+
+    const hud = createHud(
+      crosshairEl,
+      pauseOverlayEl,
+      resumeButtonEl,
+      debugHudEl,
+      () => input.requestLock(),
+    );
+
+    const input = createInputController({
+      canvas,
+      onLookDelta: (dx, dy) => player.applyLookDelta(dx, dy),
+      onToggleDebugHud: () => hud.toggleDebug(),
+      onToggleColliderDebug: () => colliderDebug.toggle(),
+      onPauseChange: (nextPaused) => {
+        paused = nextPaused;
+        fixedStep.resetAccumulator();
+        hud.setPaused(paused);
+      },
+    });
+
+    hud.setPaused(true);
 
     let rafId = 0;
     let disposed = false;
+    let lastTimeMs = performance.now();
+    let smoothedFrameMs = 16.7;
 
-    const frame = (): void => {
+    const syncCamera = (): void => {
+      const state = player.getState();
+      rendererHandle.camera.position.set(
+        state.eyePosition.x,
+        state.eyePosition.y,
+        state.eyePosition.z,
+      );
+      rendererHandle.camera.rotation.order = 'YXZ';
+      rendererHandle.camera.rotation.y = state.yaw;
+      rendererHandle.camera.rotation.x = state.pitch;
+    };
+
+    syncCamera();
+
+    const frame = (nowMs: number): void => {
       if (disposed) {
         return;
       }
+
+      const rawDt = (nowMs - lastTimeMs) / 1000;
+      lastTimeMs = nowMs;
+      const frameMs = Math.max(0.1, rawDt * 1000);
+      smoothedFrameMs = smoothedFrameMs * 0.9 + frameMs * 0.1;
+
+      if (!paused) {
+        fixedStep.advance(rawDt, (dt) => {
+          player.step(dt, input.getInputState());
+          physicsWorld.step();
+        });
+        syncCamera();
+      }
+
+      colliderDebug.update(physicsWorld);
       rendererHandle.render();
+
+      hud.updateDebug({
+        fps: 1000 / Math.max(smoothedFrameMs, 0.1),
+        frameMs: smoothedFrameMs,
+        player: player.getState(),
+        droppedSteps: fixedStep.getDroppedSteps(),
+        colliderDebug: colliderDebug.isEnabled(),
+        paused,
+      });
+
       rafId = window.requestAnimationFrame(frame);
     };
 
@@ -40,6 +132,11 @@ async function bootstrap(): Promise<void> {
       }
       disposed = true;
       window.cancelAnimationFrame(rafId);
+      input.dispose();
+      hud.dispose();
+      colliderDebug.dispose();
+      player.dispose();
+      corridor.dispose();
       rendererHandle.dispose();
       physicsWorld.free();
     };
@@ -47,7 +144,7 @@ async function bootstrap(): Promise<void> {
     window.addEventListener('beforeunload', cleanup, { once: true });
 
     appEl.setAttribute('data-app-status', 'ready');
-    overlay.showReady('Blank scene initialized (Task 00 bootstrap).');
+    overlayEl.classList.add('is-hidden');
   } catch (error) {
     appEl.setAttribute('data-app-status', 'error');
     const message = error instanceof Error ? error.message : String(error);

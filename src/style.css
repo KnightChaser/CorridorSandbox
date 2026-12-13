@@ -64,3 +64,90 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.is-hidden {
+  display: none !important;
+}
+
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.pause-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 13, 18, 0.58);
+  backdrop-filter: blur(2px);
+}
+
+.pause-card {
+  max-width: 460px;
+  padding: 24px 28px;
+  border-radius: 10px;
+  background: rgba(17, 22, 30, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  text-align: center;
+}
+
+.pause-card__title {
+  margin: 0 0 4px 0;
+  font-size: 22px;
+}
+
+.pause-card__subtitle {
+  margin: 0 0 16px 0;
+  font-size: 13px;
+  color: #9aa7b8;
+}
+
+.pause-card__controls {
+  margin: 0 0 18px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #cfd7e3;
+}
+
+.pause-card__button {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 6px;
+  background: #3b82f6;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pause-card__button:hover {
+  background: #2563eb;
+}
+
+.debug-hud {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(12, 16, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #d6e2f0;
+  pointer-events: none;
+}
