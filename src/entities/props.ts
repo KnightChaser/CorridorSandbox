@@ -1,0 +1,660 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
+import * as THREE from 'three';
+import type { EntityRegistry } from '../engine/entities/registry';
+import { CollisionGroup, packCollisionGroups } from '../engine/physics/collisionGroups';
+import type { Vec3 } from '../worlds/corridor/config';
+import {
+  createClockFaceTexture,
+  createFrameArtTexture,
+  createTvScreenTexture,
+  createVendingMarqueeTexture,
+} from './canvasLabels';
+
+export interface PropSpawnContext {
+  rapier: typeof RAPIER;
+  world: RAPIER.World;
+  scene: THREE.Scene | null;
+  registry: EntityRegistry;
+}
+
+function addMeshGroup(
+  scene: THREE.Scene | null,
+  group: THREE.Group,
+  geometries: THREE.BufferGeometry[],
+  materials: THREE.Material[],
+  textures: THREE.Texture[] = [],
+): { object: THREE.Object3D; dispose: () => void } | undefined {
+  if (!scene) {
+    return undefined;
+  }
+  scene.add(group);
+  return {
+    object: group,
+    dispose: () => {
+      scene.remove(group);
+      for (const g of geometries) g.dispose();
+      for (const m of materials) m.dispose();
+      for (const t of textures) t.dispose();
+    },
+  };
+}
+
+export function spawnChair(
+  ctx: PropSpawnContext,
+  id: string,
+  position: Vec3,
+  yaw = 0,
+): void {
+  const { rapier, world, scene, registry } = ctx;
+  const body = world.createRigidBody(
+    rapier.RigidBodyDesc.dynamic()
+      .setTranslation(position.x, position.y, position.z)
+      .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }),
+  );
+
+  const propGroup = packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL);
+  const seatCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.24, 0.03, 0.24)
+      .setTranslation(0, 0.45, 0)
+      .setMass(4.0)
+      .setFriction(0.65)
+      .setCollisionGroups(propGroup),
+    body,
+  );
+  const backCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.24, 0.24, 0.03)
+      .setTranslation(0, 0.72, -0.21)
+      .setMass(2.0)
+      .setFriction(0.65)
+      .setCollisionGroups(propGroup),
+    body,
+  );
+  const baseCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.22, 0.21, 0.22)
+      .setTranslation(0, 0.21, 0)
+      .setMass(3.0)
+      .setFriction(0.7)
+      .setCollisionGroups(propGroup),
+    body,
+  );
+
+  const group = new THREE.Group();
+  group.name = id;
+  group.position.set(position.x, position.y, position.z);
+  group.rotation.y = yaw;
+
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+
+  if (scene) {
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x3f5e7a, roughness: 0.65, metalness: 0.08 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x565f6b, roughness: 0.4, metalness: 0.75 });
+    mats.push(woodMat, metalMat);
+
+    const seatGeo = new THREE.BoxGeometry(0.48, 0.06, 0.48);
+    const backGeo = new THREE.BoxGeometry(0.48, 0.48, 0.06);
+    const legGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.42, 8);
+    geos.push(seatGeo, backGeo, legGeo);
+
+    const seat = new THREE.Mesh(seatGeo, woodMat);
+    seat.position.set(0, 0.45, 0);
+    seat.castShadow = true;
+    seat.receiveShadow = true;
+
+    const back = new THREE.Mesh(backGeo, woodMat);
+    back.position.set(0, 0.72, -0.21);
+    back.castShadow = true;
+    back.receiveShadow = true;
+
+    group.add(seat, back);
+    for (const [lx, lz] of [
+      [-0.19, -0.19],
+      [0.19, -0.19],
+      [-0.19, 0.19],
+      [0.19, 0.19],
+    ]) {
+      const leg = new THREE.Mesh(legGeo, metalMat);
+      leg.position.set(lx, 0.21, lz);
+      leg.castShadow = true;
+      group.add(leg);
+    }
+  }
+
+  registry.register({
+    id,
+    kind: 'chair',
+    damageState: 'intact',
+    mobilityState: 'dynamic',
+    children: new Set(),
+    render: addMeshGroup(scene, group, geos, mats),
+    physics: { body, colliders: [seatCol, backCol, baseCol] },
+  });
+}
+
+export function spawnTrashBin(ctx: PropSpawnContext, id: string, position: Vec3): void {
+  const { rapier, world, scene, registry } = ctx;
+  const body = world.createRigidBody(
+    rapier.RigidBodyDesc.dynamic().setTranslation(position.x, position.y, position.z),
+  );
+  const col = world.createCollider(
+    rapier.ColliderDesc.cylinder(0.32, 0.21)
+      .setTranslation(0, 0.32, 0)
+      .setMass(3.5)
+      .setFriction(0.65)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+    body,
+  );
+
+  const group = new THREE.Group();
+  group.name = id;
+  group.position.set(position.x, position.y, position.z);
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+
+  if (scene) {
+    const binMat = new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.55, metalness: 0.25 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x242a32, roughness: 0.45, metalness: 0.4 });
+    mats.push(binMat, rimMat);
+
+    const bodyGeo = new THREE.CylinderGeometry(0.21, 0.17, 0.64, 16);
+    const rimGeo = new THREE.TorusGeometry(0.21, 0.02, 8, 16);
+    geos.push(bodyGeo, rimGeo);
+
+    const binMesh = new THREE.Mesh(bodyGeo, binMat);
+    binMesh.position.set(0, 0.32, 0);
+    binMesh.castShadow = true;
+    binMesh.receiveShadow = true;
+
+    const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+    rimMesh.rotation.x = Math.PI / 2;
+    rimMesh.position.set(0, 0.64, 0);
+    group.add(binMesh, rimMesh);
+  }
+
+  registry.register({
+    id,
+    kind: 'trash-bin',
+    damageState: 'intact',
+    mobilityState: 'dynamic',
+    children: new Set(),
+    render: addMeshGroup(scene, group, geos, mats),
+    physics: { body, colliders: [col] },
+  });
+}
+
+export function spawnExtinguisher(ctx: PropSpawnContext, id: string, position: Vec3): void {
+  const { rapier, world, scene, registry } = ctx;
+  const col = world.createCollider(
+    rapier.ColliderDesc.cylinder(0.28, 0.09)
+      .setTranslation(position.x, position.y, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+
+  const group = new THREE.Group();
+  group.name = id;
+  group.position.set(position.x, position.y, position.z);
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+
+  if (scene) {
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xc82829, roughness: 0.35, metalness: 0.3 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1f242b, roughness: 0.5, metalness: 0.6 });
+    mats.push(redMat, darkMat);
+
+    const tankGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.5, 16);
+    const nozzleGeo = new THREE.BoxGeometry(0.08, 0.08, 0.05);
+    geos.push(tankGeo, nozzleGeo);
+
+    const tank = new THREE.Mesh(tankGeo, redMat);
+    tank.castShadow = true;
+    const nozzle = new THREE.Mesh(nozzleGeo, darkMat);
+    nozzle.position.set(0, 0.28, 0);
+    group.add(tank, nozzle);
+  }
+
+  registry.register({
+    id,
+    kind: 'extinguisher',
+    damageState: 'intact',
+    mobilityState: 'mounted',
+    children: new Set(),
+    render: addMeshGroup(scene, group, geos, mats),
+    physics: { colliders: [col] },
+  });
+}
+
+export function spawnPictureFrame(
+  ctx: PropSpawnContext,
+  id: string,
+  position: Vec3,
+  variant: number,
+): void {
+  const { rapier, world, scene, registry } = ctx;
+  const frameCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.03, 0.42, 0.34)
+      .setTranslation(position.x, position.y, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+
+  const group = new THREE.Group();
+  group.name = id;
+  group.position.set(position.x, position.y, position.z);
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+  const texs: THREE.Texture[] = [];
+
+  if (scene) {
+    const borderMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.5, metalness: 0.2 });
+    const artTex = createFrameArtTexture(variant);
+    const artMat = new THREE.MeshStandardMaterial({
+      map: artTex ?? undefined,
+      color: artTex ? 0xffffff : 0x64748b,
+      roughness: 0.6,
+    });
+    mats.push(borderMat, artMat);
+    if (artTex) texs.push(artTex);
+
+    const borderGeo = new THREE.BoxGeometry(0.04, 0.84, 0.68);
+    const artGeo = new THREE.PlaneGeometry(0.58, 0.74);
+    geos.push(borderGeo, artGeo);
+
+    const border = new THREE.Mesh(borderGeo, borderMat);
+    const art = new THREE.Mesh(artGeo, artMat);
+    art.rotation.y = -Math.PI / 2;
+    art.position.set(-0.022, 0, 0);
+    group.add(border, art);
+  }
+
+  registry.register({
+    id,
+    kind: 'picture-frame',
+    damageState: 'intact',
+    mobilityState: 'mounted',
+    children: new Set(),
+    render: addMeshGroup(scene, group, geos, mats, texs),
+    physics: { colliders: [frameCol] },
+  });
+
+  // Independent glass cover entity
+  const glassCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.008, 0.37, 0.29)
+      .setTranslation(position.x - 0.026, position.y, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+  registry.register({
+    id: `${id}:glass`,
+    kind: 'frame-glass',
+    damageState: 'intact',
+    mobilityState: 'mounted',
+    parentId: id,
+    children: new Set(),
+    physics: { colliders: [glassCol] },
+  });
+}
+
+export function spawnWallClock(ctx: PropSpawnContext, id: string, position: Vec3): void {
+  const { rapier, world, scene, registry } = ctx;
+  const col = world.createCollider(
+    rapier.ColliderDesc.cylinder(0.04, 0.24)
+      .setTranslation(position.x, position.y, position.z)
+      .setRotation({ x: 0, y: 0, z: Math.sin(Math.PI / 4), w: Math.cos(Math.PI / 4) })
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+
+  const group = new THREE.Group();
+  group.name = id;
+  group.position.set(position.x, position.y, position.z);
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+  const texs: THREE.Texture[] = [];
+
+  if (scene) {
+    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.4, metalness: 0.6 });
+    const faceTex = createClockFaceTexture();
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: faceTex ?? undefined,
+      color: faceTex ? 0xffffff : 0xf1f5f9,
+      roughness: 0.5,
+    });
+    const handMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 });
+    mats.push(bezelMat, faceMat, handMat);
+    if (faceTex) texs.push(faceTex);
+
+    const bezelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 24);
+    const faceGeo = new THREE.CircleGeometry(0.21, 24);
+    const handGeo = new THREE.BoxGeometry(0.01, 0.14, 0.015);
+    geos.push(bezelGeo, faceGeo, handGeo);
+
+    const bezel = new THREE.Mesh(bezelGeo, bezelMat);
+    bezel.rotation.z = Math.PI / 2;
+
+    const face = new THREE.Mesh(faceGeo, faceMat);
+    face.rotation.y = -Math.PI / 2;
+    face.position.set(-0.032, 0, 0);
+
+    const hand = new THREE.Mesh(handGeo, handMat);
+    hand.position.set(-0.038, 0.04, 0);
+    group.add(bezel, face, hand);
+  }
+
+  registry.register({
+    id,
+    kind: 'wall-clock',
+    damageState: 'intact',
+    mobilityState: 'mounted',
+    children: new Set(),
+    render: addMeshGroup(scene, group, geos, mats, texs),
+    physics: { colliders: [col] },
+  });
+}
+
+export function spawnTv(ctx: PropSpawnContext, id: string, position: Vec3): void {
+  const { rapier, world, scene, registry } = ctx;
+  const col = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.06, 0.42, 0.72)
+      .setTranslation(position.x, position.y, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+
+  const group = new THREE.Group();
+  group.name = id;
+  group.position.set(position.x, position.y, position.z);
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+  const texs: THREE.Texture[] = [];
+
+  if (scene) {
+    const casingMat = new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.45, metalness: 0.4 });
+    const screenTex = createTvScreenTexture();
+    const screenMat = new THREE.MeshStandardMaterial({
+      map: screenTex ?? undefined,
+      emissiveMap: screenTex ?? undefined,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.65,
+      roughness: 0.25,
+    });
+    mats.push(casingMat, screenMat);
+    if (screenTex) texs.push(screenTex);
+
+    const casingGeo = new THREE.BoxGeometry(0.08, 0.84, 1.44);
+    const screenGeo = new THREE.PlaneGeometry(1.32, 0.72);
+    geos.push(casingGeo, screenGeo);
+
+    const casing = new THREE.Mesh(casingGeo, casingMat);
+    casing.castShadow = true;
+    const screen = new THREE.Mesh(screenGeo, screenMat);
+    screen.rotation.y = -Math.PI / 2;
+    screen.position.set(-0.042, 0, 0);
+    group.add(casing, screen);
+  }
+
+  registry.register({
+    id,
+    kind: 'tv',
+    damageState: 'intact',
+    mobilityState: 'mounted',
+    children: new Set(),
+    render: addMeshGroup(scene, group, geos, mats, texs),
+    physics: { colliders: [col] },
+  });
+}
+
+export function spawnDoor(ctx: PropSpawnContext, id: string, position: Vec3): void {
+  const { rapier, world, scene, registry } = ctx;
+  const col = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.58, 1.12, 0.04)
+      .setTranslation(position.x, position.y + 1.12, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+
+  const group = new THREE.Group();
+  group.name = id;
+  group.position.set(position.x, position.y, position.z);
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+
+  if (scene) {
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x526071, roughness: 0.6, metalness: 0.2 });
+    const handleMat = new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.3, metalness: 0.85 });
+    mats.push(doorMat, handleMat);
+
+    const leafGeo = new THREE.BoxGeometry(1.16, 2.24, 0.07);
+    const handleGeo = new THREE.BoxGeometry(0.14, 0.03, 0.14);
+    geos.push(leafGeo, handleGeo);
+
+    const leaf = new THREE.Mesh(leafGeo, doorMat);
+    leaf.position.set(0, 1.12, 0);
+    leaf.castShadow = true;
+    leaf.receiveShadow = true;
+
+    const handle = new THREE.Mesh(handleGeo, handleMat);
+    handle.position.set(0.45, 1.02, 0.05);
+    group.add(leaf, handle);
+  }
+
+  registry.register({
+    id,
+    kind: 'door',
+    damageState: 'intact',
+    mobilityState: 'fixed',
+    children: new Set(),
+    render: addMeshGroup(scene, group, geos, mats),
+    physics: { colliders: [col] },
+  });
+}
+
+export function spawnWindowAssembly(ctx: PropSpawnContext, id: string, position: Vec3): void {
+  const { rapier, world, scene, registry } = ctx;
+  const frameGroup = new THREE.Group();
+  frameGroup.name = `${id}:frame`;
+  frameGroup.position.set(position.x, position.y, position.z);
+
+  const frameGeos: THREE.BufferGeometry[] = [];
+  const frameMats: THREE.Material[] = [];
+  if (scene) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.45, metalness: 0.7 });
+    frameMats.push(mat);
+    const barV = new THREE.BoxGeometry(0.08, 1.4, 0.06);
+    const barH = new THREE.BoxGeometry(0.08, 0.06, 2.4);
+    frameGeos.push(barV, barH);
+
+    const left = new THREE.Mesh(barV, mat);
+    left.position.set(0, 0, -1.17);
+    const right = new THREE.Mesh(barV, mat);
+    right.position.set(0, 0, 1.17);
+    const top = new THREE.Mesh(barH, mat);
+    top.position.set(0, 0.67, 0);
+    const bottom = new THREE.Mesh(barH, mat);
+    bottom.position.set(0, -0.67, 0);
+    frameGroup.add(left, right, top, bottom);
+  }
+
+  registry.register({
+    id: `${id}:frame`,
+    kind: 'window-frame',
+    damageState: 'intact',
+    mobilityState: 'fixed',
+    children: new Set(),
+    render: addMeshGroup(scene, frameGroup, frameGeos, frameMats),
+  });
+
+  const paneCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.015, 0.64, 1.14)
+      .setTranslation(position.x, position.y, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+  const paneGroup = new THREE.Group();
+  paneGroup.name = `${id}:pane`;
+  paneGroup.position.set(position.x, position.y, position.z);
+  const paneGeos: THREE.BufferGeometry[] = [];
+  const paneMats: THREE.Material[] = [];
+  if (scene) {
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xaad4f5,
+      roughness: 0.1,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.35,
+    });
+    const glassGeo = new THREE.BoxGeometry(0.02, 1.28, 2.28);
+    paneGeos.push(glassGeo);
+    paneMats.push(glassMat);
+    paneGroup.add(new THREE.Mesh(glassGeo, glassMat));
+  }
+
+  registry.register({
+    id: `${id}:pane`,
+    kind: 'window-pane',
+    damageState: 'intact',
+    mobilityState: 'fixed',
+    parentId: `${id}:frame`,
+    children: new Set(),
+    render: addMeshGroup(scene, paneGroup, paneGeos, paneMats),
+    physics: { colliders: [paneCol] },
+  });
+}
+
+export function spawnVendingMachine(ctx: PropSpawnContext, id: string, position: Vec3): void {
+  const { rapier, world, scene, registry } = ctx;
+  const housingCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.45, 1.0, 0.55)
+      .setTranslation(position.x, position.y + 1.0, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+
+  const housingGroup = new THREE.Group();
+  housingGroup.name = `${id}:housing`;
+  housingGroup.position.set(position.x, position.y, position.z);
+  const hGeos: THREE.BufferGeometry[] = [];
+  const hMats: THREE.Material[] = [];
+  const hTexs: THREE.Texture[] = [];
+
+  if (scene) {
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.45, metalness: 0.45 });
+    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.6 });
+    const marqueeTex = createVendingMarqueeTexture();
+    const marqueeMat = new THREE.MeshStandardMaterial({
+      map: marqueeTex ?? undefined,
+      emissiveMap: marqueeTex ?? undefined,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.4,
+    });
+    hMats.push(bodyMat, shelfMat, marqueeMat);
+    if (marqueeTex) hTexs.push(marqueeTex);
+
+    const backGeo = new THREE.BoxGeometry(0.1, 2.0, 1.1);
+    const sideGeo = new THREE.BoxGeometry(0.9, 2.0, 0.08);
+    const capGeo = new THREE.BoxGeometry(0.9, 0.1, 1.1);
+    const shelfGeo = new THREE.BoxGeometry(0.6, 0.03, 0.94);
+    const marqueeGeo = new THREE.PlaneGeometry(0.86, 0.2);
+    hGeos.push(backGeo, sideGeo, capGeo, shelfGeo, marqueeGeo);
+
+    const back = new THREE.Mesh(backGeo, bodyMat);
+    back.position.set(0.4, 1.0, 0);
+    const left = new THREE.Mesh(sideGeo, bodyMat);
+    left.position.set(0, 1.0, -0.51);
+    const right = new THREE.Mesh(sideGeo, bodyMat);
+    right.position.set(0, 1.0, 0.51);
+    const top = new THREE.Mesh(capGeo, bodyMat);
+    top.position.set(0, 1.95, 0);
+    const bottom = new THREE.Mesh(capGeo, bodyMat);
+    bottom.position.set(0, 0.15, 0);
+
+    const marquee = new THREE.Mesh(marqueeGeo, marqueeMat);
+    marquee.rotation.y = -Math.PI / 2;
+    marquee.position.set(-0.455, 1.82, 0);
+
+    housingGroup.add(back, left, right, top, bottom, marquee);
+
+    for (let s = 0; s < 4; s += 1) {
+      const shelf = new THREE.Mesh(shelfGeo, shelfMat);
+      shelf.position.set(0.05, 0.48 + s * 0.32, 0);
+      housingGroup.add(shelf);
+    }
+  }
+
+  registry.register({
+    id: `${id}:housing`,
+    kind: 'vending-housing',
+    damageState: 'intact',
+    mobilityState: 'fixed',
+    children: new Set(),
+    render: addMeshGroup(scene, housingGroup, hGeos, hMats, hTexs),
+    physics: { colliders: [housingCol] },
+  });
+
+  // Independent front glass pane
+  const glassCol = world.createCollider(
+    rapier.ColliderDesc.cuboid(0.015, 0.72, 0.46)
+      .setTranslation(position.x - 0.44, position.y + 1.05, position.z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+  );
+  const glassGroup = new THREE.Group();
+  glassGroup.name = `${id}:glass`;
+  glassGroup.position.set(position.x - 0.44, position.y + 1.05, position.z);
+  const gGeos: THREE.BufferGeometry[] = [];
+  const gMats: THREE.Material[] = [];
+  if (scene) {
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xbfe3ff,
+      roughness: 0.1,
+      transparent: true,
+      opacity: 0.3,
+    });
+    const glassGeo = new THREE.BoxGeometry(0.02, 1.44, 0.92);
+    gGeos.push(glassGeo);
+    gMats.push(glassMat);
+    glassGroup.add(new THREE.Mesh(glassGeo, glassMat));
+  }
+
+  registry.register({
+    id: `${id}:glass`,
+    kind: 'vending-glass',
+    damageState: 'intact',
+    mobilityState: 'fixed',
+    parentId: `${id}:housing`,
+    children: new Set(),
+    render: addMeshGroup(scene, glassGroup, gGeos, gMats),
+    physics: { colliders: [glassCol] },
+  });
+
+  // 24 visible bottles/cans (4 shelves x 6 items)
+  const itemColors = [0xdc2626, 0x2563eb, 0x16a34a, 0xeab308];
+  let itemIndex = 1;
+  for (let shelf = 0; shelf < 4; shelf += 1) {
+    const sy = position.y + 0.56 + shelf * 0.32;
+    for (let slot = 0; slot < 6; slot += 1) {
+      const sz = position.z - 0.35 + slot * 0.14;
+      const sx = position.x - 0.12;
+      const itemId = `${id}:item-${String(itemIndex).padStart(2, '0')}`;
+      itemIndex += 1;
+
+      const itemGroup = new THREE.Group();
+      itemGroup.name = itemId;
+      itemGroup.position.set(sx, sy, sz);
+      const iGeos: THREE.BufferGeometry[] = [];
+      const iMats: THREE.Material[] = [];
+      if (scene) {
+        const geo = new THREE.CylinderGeometry(0.032, 0.032, 0.14, 10);
+        const mat = new THREE.MeshStandardMaterial({
+          color: itemColors[(shelf + slot) % itemColors.length],
+          roughness: 0.35,
+          metalness: 0.3,
+        });
+        iGeos.push(geo);
+        iMats.push(mat);
+        itemGroup.add(new THREE.Mesh(geo, mat));
+      }
+
+      registry.register({
+        id: itemId,
+        kind: 'vending-item',
+        damageState: 'intact',
+        mobilityState: 'mounted',
+        parentId: `${id}:housing`,
+        children: new Set(),
+        render: addMeshGroup(scene, itemGroup, iGeos, iMats),
+      });
+    }
+  }
+}
