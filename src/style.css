@@ -121,6 +121,12 @@ body {
   color: #cfd7e3;
 }
 
+.pause-card__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
 .pause-card__button {
   padding: 10px 22px;
   border: none;
@@ -134,6 +140,14 @@ body {
 
 .pause-card__button:hover {
   background: #2563eb;
+}
+
+.pause-card__button--secondary {
+  background: #334155;
+}
+
+.pause-card__button--secondary:hover {
+  background: #475569;
 }
 
 .debug-hud {
