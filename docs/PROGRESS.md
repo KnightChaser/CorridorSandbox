@@ -4,17 +4,17 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-13T22:42:00+09:00
+- Last updated: 2026-12-14T07:52:00+09:00
 - Agent / model: Antigravity
-- Branch / HEAD: `main` / `b5b32ac` (updating with Task 02 commits)
-- Working tree: clean after Task 02 commits
-- Last accepted task: Task 01 — Corridor and player
-- Current authorized task: Task 02 — Entity and lifecycle foundation
-- Recommended next task: Task 03 — PBR and lighting
+- Branch / HEAD: `main` / `4408d4f` (updating with Task 03 commits)
+- Working tree: clean after Task 03 commits
+- Last accepted task: Task 02 — Entity and lifecycle foundation
+- Current authorized task: Task 03 — PBR and lighting
+- Recommended next task: Task 04 — Procedural props
 - Overall status: READY_FOR_REVIEW
 - Run command: `npm ci` then `npm run dev` (`http://127.0.0.1:5173`)
 - Blocking issues: `ISSUE-001` (Playwright E2E smoke test blocked in sandbox; requires `npx playwright install chromium` and local browser execution)
-- Pending user review: Task 02 manual walkthrough (`http://127.0.0.1:5173`) and acceptance
+- Pending user review: Task 03 visual/lighting walkthrough (`http://127.0.0.1:5173`) and acceptance
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
 
 ## Task status
@@ -25,8 +25,8 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 |---|---|---|---|
 | 00 | Bootstrap | — | ACCEPTED |
 | 01 | Corridor and player | 00 | ACCEPTED |
-| 02 | Entity and lifecycle foundation | 01 | READY_FOR_REVIEW |
-| 03 | PBR and lighting | 02 | NOT_STARTED |
+| 02 | Entity and lifecycle foundation | 01 | ACCEPTED |
+| 03 | PBR and lighting | 02 | READY_FOR_REVIEW |
 | 04 | Procedural props | 03 | NOT_STARTED |
 | 05 | Grab, drop and throw | 04 | NOT_STARTED |
 | 06 | Generic impact and damage | 05 | NOT_STARTED |
@@ -42,10 +42,10 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
 | `npm run typecheck` | PASS | `tsc --noEmit` exited with code 0 |
-| `npm test` | PASS | `vitest run`: 5 files, 7/7 tests passed (`rapier.smoke`, `fixedStep`, `playerController`, `entityRegistry`, `worldSession`) |
-| `npm run build` | PASS | `vite build` succeeded (`dist/` built in 278ms) |
+| `npm test` | PASS | `vitest run`: 6 files, 9/9 tests passed (`rapier.smoke`, `fixedStep`, `playerController`, `entityRegistry`, `worldSession`, `assetsManifest`) |
+| `npm run build` | PASS | `vite build` succeeded (`dist/` built in 999ms) |
 | Browser smoke test (`npm run test:e2e`) | BLOCKED | `ISSUE-001`: blocked in sandbox; requires `npx playwright install chromium` and local browser execution |
-| GPU / audio / manual walkthrough | NOT_RUN | Pending user walkthrough of Task 02 dynamic fixtures & reset in desktop browser |
+| GPU / audio / manual walkthrough | NOT_RUN | Pending user visual walkthrough of Task 03 PBR & lighting in desktop browser |
 
 ## Open issues / decisions
 
@@ -53,6 +53,21 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 03 — PBR and lighting (2026-12-14T07:52:00+09:00)
+
+- Agent/model, branch, HEAD (actual), working tree: Antigravity, `main`, `4408d4f` (followed by Task 03 local commits), clean
+- Authorization and scope: Task 03 — PBR and lighting only (user accepted Task 02 and authorized Task 03)
+- Status: READY_FOR_REVIEW
+- Implemented behavior: Procedural PBR `CanvasTexture` sets (sRGB albedo, linear roughness/bump) with world-scale UV repeats for floor tiles, wall panels, ceiling grid, and brushed metal trim; `QualityPreset` (`low`/`medium`/`high`, default `medium`); `PCFSoftShadowMap` enabled; 5 spaced overhead fluorescent light zones + alcove fixture with restrained `HemisphereLight` (`0.2`); architectural skirting/baseboard and window frame trim; static collision unchanged.
+- Changed files (paths + reason): `src/assets/manifest.ts`, `src/engine/rendering/quality.ts`, `src/engine/rendering/proceduralTextures.ts`, `src/engine/rendering/lighting.ts`, `src/engine/rendering/renderer.ts`, `src/worlds/corridor/buildCorridor.ts`, `src/engine/state/worldSession.ts`, `tests/assetsManifest.test.ts`, `docs/ASSETS.md`, `docs/PROGRESS.md`.
+- Tests: `npm run typecheck` -> PASS; `npm test` -> PASS (6 files, 9/9 tests); `npm run build` -> PASS; `npm run test:e2e` -> BLOCKED (`ISSUE-001`).
+- Manual walkthrough: Pending user visual walkthrough at `http://127.0.0.1:5173`.
+- Evidence: Terminal outputs recorded above.
+- Asset/license/dependency changes: Procedural CC0-1.0 textures documented in `docs/ASSETS.md`; no new npm dependencies.
+- Decisions, deviations, known bugs and blockers: `ISSUE-001` (Playwright E2E blocked in sandbox).
+- Next eligible task and prerequisites: Task 04 — Procedural props (awaiting user acceptance/authorization).
+- User review / acceptance (quote or summarize actual instruction): Pending.
 
 ### Task 02 — Entity and lifecycle foundation (2026-12-13T22:42:00+09:00)
 
