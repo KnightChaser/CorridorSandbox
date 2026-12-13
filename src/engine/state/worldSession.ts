@@ -1,0 +1,186 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
+import * as THREE from 'three';
+import { createEntityRegistry, type EntityRegistry } from '../entities/registry';
+import { CollisionGroup, packCollisionGroups } from '../physics/collisionGroups';
+import { createMutationQueue, type MutationQueue } from '../physics/mutationQueue';
+import { createPlayerController, type PlayerController, type PlayerInputState } from '../physics/playerController';
+import { createPhysicsWorld } from '../physics/rapier';
+import { buildCorridorColliders, buildCorridorGraybox, type CorridorGrayboxHandle } from '../../worlds/corridor/buildCorridor';
+import type { DynamicFixtureDescriptor, WorldDescriptor } from '../../worlds/corridor/descriptors';
+
+export interface WorldSession {
+  getWorld: () => RAPIER.World;
+  getRegistry: () => EntityRegistry;
+  getMutationQueue: () => MutationQueue;
+  getPlayer: () => PlayerController;
+  step: (dt: number, input: PlayerInputState) => void;
+  reset: () => void;
+  dispose: () => void;
+}
+
+function spawnDynamicFixture(
+  rapier: typeof RAPIER,
+  world: RAPIER.World,
+  scene: THREE.Scene | null,
+  registry: EntityRegistry,
+  fixture: DynamicFixtureDescriptor,
+): void {
+  const bodyDesc = rapier.RigidBodyDesc.dynamic().setTranslation(
+    fixture.position.x,
+    fixture.position.y,
+    fixture.position.z,
+  );
+  const body = world.createRigidBody(bodyDesc);
+
+  const colliderDesc =
+    fixture.shape === 'box'
+      ? rapier.ColliderDesc.cuboid(fixture.size.x / 2, fixture.size.y / 2, fixture.size.z / 2)
+      : rapier.ColliderDesc.cylinder(fixture.height / 2, fixture.radius);
+
+  colliderDesc
+    .setMass(fixture.mass)
+    .setFriction(0.6)
+    .setRestitution(0.15)
+    .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL));
+
+  const collider = world.createCollider(colliderDesc, body);
+
+  let renderComponent: { object: THREE.Object3D; dispose: () => void } | undefined;
+  if (scene) {
+    const geometry =
+      fixture.shape === 'box'
+        ? new THREE.BoxGeometry(fixture.size.x, fixture.size.y, fixture.size.z)
+        : new THREE.CylinderGeometry(fixture.radius, fixture.radius, fixture.height, 20);
+    const material = new THREE.MeshStandardMaterial({
+      color: fixture.color,
+      roughness: 0.65,
+      metalness: 0.1,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = fixture.id;
+    mesh.position.set(fixture.position.x, fixture.position.y, fixture.position.z);
+    scene.add(mesh);
+
+    renderComponent = {
+      object: mesh,
+      dispose: () => {
+        scene.remove(mesh);
+        geometry.dispose();
+        material.dispose();
+      },
+    };
+  }
+
+  registry.register({
+    id: fixture.id,
+    kind: `test-fixture-${fixture.shape}`,
+    damageState: 'intact',
+    mobilityState: 'dynamic',
+    children: new Set(),
+    render: renderComponent,
+    physics: {
+      body,
+      colliders: [collider],
+    },
+    persistence: {
+      transient: false,
+    },
+  });
+}
+
+export function createWorldSession(
+  rapier: typeof RAPIER,
+  scene: THREE.Scene | null,
+  descriptor: WorldDescriptor,
+): WorldSession {
+  let world: RAPIER.World;
+  let registry: EntityRegistry;
+  let mutationQueue: MutationQueue;
+  let corridorHandle: CorridorGrayboxHandle | null = null;
+  let player: PlayerController;
+
+  const buildRuntime = (): void => {
+    world = createPhysicsWorld(rapier, descriptor.simulation.gravity);
+    world.timestep = descriptor.simulation.fixedStepSeconds;
+    registry = createEntityRegistry();
+    mutationQueue = createMutationQueue();
+
+    let shellColliders: RAPIER.Collider[];
+    if (scene) {
+      corridorHandle = buildCorridorGraybox(scene, rapier, world);
+      shellColliders = corridorHandle.colliders;
+    } else {
+      corridorHandle = null;
+      shellColliders = buildCorridorColliders(rapier, world, descriptor.segments);
+    }
+
+    const shellGroup = packCollisionGroups(CollisionGroup.WORLD, CollisionGroup.ALL);
+    shellColliders.forEach((collider, index) => {
+      collider.setCollisionGroups(shellGroup);
+      const seg = descriptor.segments[index];
+      if (seg) {
+        registry.register({
+          id: `corridor:${seg.id}`,
+          kind: seg.kind,
+          damageState: 'intact',
+          mobilityState: 'fixed',
+          children: new Set(),
+          physics: { colliders: [collider] },
+        });
+      }
+    });
+
+    player = createPlayerController(rapier, world, descriptor.corridor.spawn.position);
+
+    for (const fixture of descriptor.fixtures) {
+      spawnDynamicFixture(rapier, world, scene, registry, fixture);
+    }
+  };
+
+  const syncRender = (): void => {
+    if (!scene) {
+      return;
+    }
+    for (const entity of registry.getAll()) {
+      const body = entity.physics?.body;
+      const obj = entity.render?.object;
+      if (body && obj && entity.mobilityState === 'dynamic') {
+        const t = body.translation();
+        const r = body.rotation();
+        obj.position.set(t.x, t.y, t.z);
+        obj.quaternion.set(r.x, r.y, r.z, r.w);
+      }
+    }
+  };
+
+  const teardownRuntime = (): void => {
+    mutationQueue.clear();
+    player.dispose();
+    registry.clear(world);
+    corridorHandle?.dispose();
+    corridorHandle = null;
+    world.free();
+  };
+
+  buildRuntime();
+
+  return {
+    getWorld: () => world,
+    getRegistry: () => registry,
+    getMutationQueue: () => mutationQueue,
+    getPlayer: () => player,
+    step: (dt: number, input: PlayerInputState) => {
+      player.step(dt, input);
+      world.step();
+      mutationQueue.flush();
+      syncRender();
+    },
+    reset: () => {
+      teardownRuntime();
+      buildRuntime();
+    },
+    dispose: () => {
+      teardownRuntime();
+    },
+  };
+}
