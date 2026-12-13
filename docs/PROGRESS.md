@@ -4,17 +4,17 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T07:52:00+09:00
+- Last updated: 2026-12-14T07:56:00+09:00
 - Agent / model: Antigravity
-- Branch / HEAD: `main` / `4408d4f` (updating with Task 03 commits)
-- Working tree: clean after Task 03 commits
-- Last accepted task: Task 02 — Entity and lifecycle foundation
-- Current authorized task: Task 03 — PBR and lighting
-- Recommended next task: Task 04 — Procedural props
+- Branch / HEAD: `main` / `c3ca5d4` (updating with Task 04 commits)
+- Working tree: clean after Task 04 commits
+- Last accepted task: Task 03 — PBR and lighting
+- Current authorized task: Task 04 — Procedural props
+- Recommended next task: Task 05 — Grab, drop and throw
 - Overall status: READY_FOR_REVIEW
 - Run command: `npm ci` then `npm run dev` (`http://127.0.0.1:5173`)
 - Blocking issues: `ISSUE-001` (Playwright E2E smoke test blocked in sandbox; requires `npx playwright install chromium` and local browser execution)
-- Pending user review: Task 03 visual/lighting walkthrough (`http://127.0.0.1:5173`) and acceptance
+- Pending user review: Task 04 visual/prop inspection (`http://127.0.0.1:5173`) and acceptance
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
 
 ## Task status
@@ -26,8 +26,8 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 00 | Bootstrap | — | ACCEPTED |
 | 01 | Corridor and player | 00 | ACCEPTED |
 | 02 | Entity and lifecycle foundation | 01 | ACCEPTED |
-| 03 | PBR and lighting | 02 | READY_FOR_REVIEW |
-| 04 | Procedural props | 03 | NOT_STARTED |
+| 03 | PBR and lighting | 02 | ACCEPTED |
+| 04 | Procedural props | 03 | READY_FOR_REVIEW |
 | 05 | Grab, drop and throw | 04 | NOT_STARTED |
 | 06 | Generic impact and damage | 05 | NOT_STARTED |
 | 07 | Glass and vending machine | 06 | NOT_STARTED |
@@ -42,10 +42,10 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
 | `npm run typecheck` | PASS | `tsc --noEmit` exited with code 0 |
-| `npm test` | PASS | `vitest run`: 6 files, 9/9 tests passed (`rapier.smoke`, `fixedStep`, `playerController`, `entityRegistry`, `worldSession`, `assetsManifest`) |
-| `npm run build` | PASS | `vite build` succeeded (`dist/` built in 999ms) |
+| `npm test` | PASS | `vitest run`: 7 files, 10/10 tests passed (`rapier.smoke`, `fixedStep`, `playerController`, `entityRegistry`, `worldSession`, `assetsManifest`, `corridorInventory`) |
+| `npm run build` | PASS | `vite build` succeeded (`dist/` built in 675ms) |
 | Browser smoke test (`npm run test:e2e`) | BLOCKED | `ISSUE-001`: blocked in sandbox; requires `npx playwright install chromium` and local browser execution |
-| GPU / audio / manual walkthrough | NOT_RUN | Pending user visual walkthrough of Task 03 PBR & lighting in desktop browser |
+| GPU / audio / manual walkthrough | NOT_RUN | Pending user visual inspection of Task 04 procedural props in desktop browser |
 
 ## Open issues / decisions
 
@@ -53,6 +53,21 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 04 — Procedural props (2026-12-14T07:56:00+09:00)
+
+- Agent/model, branch, HEAD (actual), working tree: Antigravity, `main`, `c3ca5d4` (followed by Task 04 local commits), clean
+- Authorization and scope: Task 04 — Procedural props only (user accepted Task 03 and authorized Task 04)
+- Status: READY_FOR_REVIEW
+- Implemented behavior: Reusable prop factories and `CanvasTexture` labels (clock face, TV screen, 3 frame prints, vending marquee); 3 chairs (dynamic compound colliders), 2 trash bins (dynamic), 1 extinguisher, 3 picture frames + independent glass, 1 wall clock, 1 TV, 3 window assemblies (frame + independent glass pane, replacing temporary barriers) with sealed exterior lightwell, 1 vending machine (housing + independent front glass + 24 visible bottles/cans), 1 far-end door, and 5 registered light fixtures.
+- Changed files (paths + reason): `src/entities/canvasLabels.ts`, `src/entities/props.ts`, `src/worlds/corridor/layout.ts`, `src/worlds/corridor/descriptors.ts`, `src/engine/state/worldSession.ts`, `tests/playerController.test.ts`, `tests/worldSession.test.ts`, `tests/corridorInventory.test.ts`, `docs/PROGRESS.md`.
+- Tests: `npm run typecheck` -> PASS; `npm test` -> PASS (7 files, 10/10 tests); `npm run build` -> PASS; `npm run test:e2e` -> BLOCKED (`ISSUE-001`).
+- Manual walkthrough: Pending user inspection at `http://127.0.0.1:5173`.
+- Evidence: Terminal outputs recorded above.
+- Asset/license/dependency changes: None (all labels/faces are procedural `CanvasTexture`).
+- Decisions, deviations, known bugs and blockers: `ISSUE-001` (Playwright E2E blocked in sandbox).
+- Next eligible task and prerequisites: Task 05 — Grab, drop and throw (awaiting user acceptance/authorization).
+- User review / acceptance (quote or summarize actual instruction): Pending.
 
 ### Task 03 — PBR and lighting (2026-12-14T07:52:00+09:00)
 
