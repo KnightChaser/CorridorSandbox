@@ -4,17 +4,17 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T07:56:00+09:00
+- Last updated: 2026-12-14T08:02:00+09:00
 - Agent / model: Antigravity
-- Branch / HEAD: `main` / `c3ca5d4` (updating with Task 04 commits)
-- Working tree: clean after Task 04 commits
-- Last accepted task: Task 03 — PBR and lighting
-- Current authorized task: Task 04 — Procedural props
+- Branch / HEAD: `main` / `0ae2d6b` (updating with E2E & Task 04 acceptance)
+- Working tree: clean after commit
+- Last accepted task: Task 04 — Procedural props
+- Current authorized task: none
 - Recommended next task: Task 05 — Grab, drop and throw
-- Overall status: READY_FOR_REVIEW
+- Overall status: ACCEPTED
 - Run command: `npm ci` then `npm run dev` (`http://127.0.0.1:5173`)
-- Blocking issues: `ISSUE-001` (Playwright E2E smoke test blocked in sandbox; requires `npx playwright install chromium` and local browser execution)
-- Pending user review: Task 04 visual/prop inspection (`http://127.0.0.1:5173`) and acceptance
+- Blocking issues: none (`ISSUE-001` resolved)
+- Pending user review: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
 
 ## Task status
@@ -27,7 +27,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 01 | Corridor and player | 00 | ACCEPTED |
 | 02 | Entity and lifecycle foundation | 01 | ACCEPTED |
 | 03 | PBR and lighting | 02 | ACCEPTED |
-| 04 | Procedural props | 03 | READY_FOR_REVIEW |
+| 04 | Procedural props | 03 | ACCEPTED |
 | 05 | Grab, drop and throw | 04 | NOT_STARTED |
 | 06 | Generic impact and damage | 05 | NOT_STARTED |
 | 07 | Glass and vending machine | 06 | NOT_STARTED |
@@ -44,12 +44,12 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | `npm run typecheck` | PASS | `tsc --noEmit` exited with code 0 |
 | `npm test` | PASS | `vitest run`: 7 files, 10/10 tests passed (`rapier.smoke`, `fixedStep`, `playerController`, `entityRegistry`, `worldSession`, `assetsManifest`, `corridorInventory`) |
 | `npm run build` | PASS | `vite build` succeeded (`dist/` built in 675ms) |
-| Browser smoke test (`npm run test:e2e`) | BLOCKED | `ISSUE-001`: blocked in sandbox; requires `npx playwright install chromium` and local browser execution |
-| GPU / audio / manual walkthrough | NOT_RUN | Pending user visual inspection of Task 04 procedural props in desktop browser |
+| Browser smoke test (`npm run test:e2e`) | PASS | `playwright test`: 1/1 passed (`e2e/smoke.spec.ts`, 7.5s) after `npx playwright install chromium` |
+| GPU / audio / manual walkthrough | PASS | User verified Task 04 procedural props in desktop browser |
 
 ## Open issues / decisions
 
-- `ISSUE-001`: `npm run test:e2e` failed in 8ms and hung on Playwright `webServer` teardown in the sandbox. Requires `npx playwright install chromium` and running in a local desktop environment with Chromium available.
+- `ISSUE-001` (RESOLVED 2026-12-14): Installed Playwright Chromium (`npx playwright install chromium`) and ran `npm run test:e2e` outside sandbox; `e2e/smoke.spec.ts` passed (1/1 in 7.5s).
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
