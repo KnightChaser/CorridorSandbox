@@ -59,6 +59,8 @@ function spawnDynamicFixture(
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = fixture.id;
     mesh.position.set(fixture.position.x, fixture.position.y, fixture.position.z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     scene.add(mesh);
 
     renderComponent = {

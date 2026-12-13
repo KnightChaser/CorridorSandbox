@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { QUALITY_SETTINGS, type QualityPreset } from './quality';
 
 export interface RendererHandle {
   renderer: THREE.WebGLRenderer;
@@ -8,7 +9,10 @@ export interface RendererHandle {
   dispose: () => void;
 }
 
-export function createRenderer(canvas: HTMLCanvasElement): RendererHandle {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  quality: QualityPreset = 'medium',
+): RendererHandle {
   const gl = canvas.getContext('webgl2', { antialias: true });
   if (!gl) {
     throw new Error(
@@ -16,15 +20,18 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererHandle {
     );
   }
 
+  const qualityCfg = QUALITY_SETTINGS[quality];
   const renderer = new THREE.WebGLRenderer({
     canvas,
     context: gl,
     antialias: true,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityCfg.maxPixelRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.1;
+  renderer.shadowMap.enabled = qualityCfg.shadowsEnabled;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d1015);
