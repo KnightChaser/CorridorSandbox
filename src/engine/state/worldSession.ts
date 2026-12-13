@@ -1,3 +1,4 @@
+import type { GlassBreakEvent, GlassContext } from '../destruction/glass';
 import { createImpacts, type ImpactEvent } from '../physics/impacts';
 import { createImpactMarks } from '../rendering/impactMarks';
 import { spawnTestPanel } from '../../entities/testPanel';
@@ -21,7 +22,6 @@ import {
   spawnVendingMachine,
   spawnWallClock,
   spawnWindowAssembly,
-  type PropSpawnContext,
 } from '../../entities/props';
 import { CORRIDOR_LIGHT_ZONES } from '../rendering/lighting';
 
@@ -29,6 +29,7 @@ export interface WorldSession {
   getWorld: () => RAPIER.World;
   getRegistry: () => EntityRegistry;
   getMutationQueue: () => MutationQueue;
+  getGlassEvents: () => readonly GlassBreakEvent[];
   getImpacts: () => readonly ImpactEvent[];
   getGrab: () => ReturnType<typeof createGrabController>;
   getPlayer: () => PlayerController;
@@ -118,6 +119,7 @@ export function createWorldSession(
   let registry: EntityRegistry;
   let mutationQueue: MutationQueue;
   let corridorHandle: CorridorGrayboxHandle | null = null;
+  let glassEvents: GlassBreakEvent[];
   let impacts: ReturnType<typeof createImpacts>;
   let marks: ReturnType<typeof createImpactMarks>;
   let grab: ReturnType<typeof createGrabController>;
@@ -163,7 +165,8 @@ export function createWorldSession(
       spawnDynamicFixture(rapier, world, scene, registry, fixture);
     }
 
-    const propCtx: PropSpawnContext = { rapier, world, scene, registry };
+    glassEvents = [];
+    const propCtx: GlassContext = { rapier, world, scene, registry, impacts, events: glassEvents };
     for (const prop of descriptor.props) {
       spawnPropFromDescriptor(propCtx, prop);
     }
@@ -196,7 +199,7 @@ export function createWorldSession(
     }
   };
 
-  function spawnPropFromDescriptor(ctx: PropSpawnContext, prop: PropDescriptor): void {
+  function spawnPropFromDescriptor(ctx: GlassContext, prop: PropDescriptor): void {
     switch (prop.kind) {
       case 'test-panel':
         spawnTestPanel(ctx, prop.id, prop.position, impacts);
@@ -266,6 +269,7 @@ export function createWorldSession(
     getRegistry: () => registry,
     getMutationQueue: () => mutationQueue,
     getGrab: () => grab,
+    getGlassEvents: () => glassEvents,
     getImpacts: () => impacts.history(),
     getPlayer: () => player,
     step: (dt: number, input: PlayerInputState) => {

@@ -1,3 +1,4 @@
+import { bindGlass, type GlassContext } from '../engine/destruction/glass';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import type { EntityRegistry } from '../engine/entities/registry';
@@ -447,8 +448,9 @@ export function spawnDoor(ctx: PropSpawnContext, id: string, position: Vec3): vo
   });
 }
 
-export function spawnWindowAssembly(ctx: PropSpawnContext, id: string, position: Vec3): void {
+export function spawnWindowAssembly(ctx: GlassContext, id: string, position: Vec3): void {
   const { rapier, world, scene, registry } = ctx;
+  const frameGroups = packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL);
   const frameGroup = new THREE.Group();
   frameGroup.name = `${id}:frame`;
   frameGroup.position.set(position.x, position.y, position.z);
@@ -480,6 +482,12 @@ export function spawnWindowAssembly(ctx: PropSpawnContext, id: string, position:
     mobilityState: 'fixed',
     children: new Set(),
     render: addMeshGroup(scene, frameGroup, frameGeos, frameMats),
+    physics: { colliders: [-1, 1].flatMap(side => [
+      world.createCollider(rapier.ColliderDesc.cuboid(0.04, 0.7, 0.03)
+        .setTranslation(position.x, position.y, position.z + side * 1.17).setCollisionGroups(frameGroups)),
+      world.createCollider(rapier.ColliderDesc.cuboid(0.04, 0.03, 1.14)
+        .setTranslation(position.x, position.y + side * 0.67, position.z).setCollisionGroups(frameGroups)),
+    ]) },
   });
 
   const paneCol = world.createCollider(
@@ -506,7 +514,7 @@ export function spawnWindowAssembly(ctx: PropSpawnContext, id: string, position:
     paneGroup.add(new THREE.Mesh(glassGeo, glassMat));
   }
 
-  registry.register({
+  const pane = registry.register({
     id: `${id}:pane`,
     kind: 'window-pane',
     damageState: 'intact',
@@ -516,15 +524,20 @@ export function spawnWindowAssembly(ctx: PropSpawnContext, id: string, position:
     render: addMeshGroup(scene, paneGroup, paneGeos, paneMats),
     physics: { colliders: [paneCol] },
   });
+  bindGlass(ctx, pane);
 }
 
-export function spawnVendingMachine(ctx: PropSpawnContext, id: string, position: Vec3): void {
+// Release 4–6 columns to keep a majority of the stock in play.
+const VENDING_RELEASE_COLUMNS = 6;
+
+export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec3): void {
   const { rapier, world, scene, registry } = ctx;
-  const housingCol = world.createCollider(
-    rapier.ColliderDesc.cuboid(0.45, 1.0, 0.55)
-      .setTranslation(position.x, position.y + 1.0, position.z)
-      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
-  );
+  const housingCols: RAPIER.Collider[] = [];
+  const slope = 0.32;
+  const rotation = { x: 0, y: 0, z: Math.sin(slope / 2), w: Math.cos(slope / 2) };
+  const shelfY = (row: number) => 0.48 + row * 0.32;
+  const items: { body: RAPIER.RigidBody; id: string }[] = [];
+  let display: THREE.MeshStandardMaterial | undefined;
 
   const housingGroup = new THREE.Group();
   housingGroup.name = `${id}:housing`;
@@ -533,48 +546,44 @@ export function spawnVendingMachine(ctx: PropSpawnContext, id: string, position:
   const hMats: THREE.Material[] = [];
   const hTexs: THREE.Texture[] = [];
 
+  const casing = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.45, metalness: 0.45 });
+  const shelfMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.6 });
+  const box = new THREE.BoxGeometry();
+  hGeos.push(box);
+  hMats.push(casing, shelfMat);
+  function part(x: number, y: number, z: number, depth: number, height: number, width: number, shelf = false) {
+    const desc = rapier.ColliderDesc.cuboid(depth / 2, height / 2, width / 2)
+      .setTranslation(position.x + x, position.y + y, position.z + z)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL));
+    if (shelf) desc.setRotation(rotation).setFriction(0.04);
+    housingCols.push(world.createCollider(desc));
+    if (!scene) return;
+    const mesh = new THREE.Mesh(box, shelf ? shelfMat : casing);
+    mesh.scale.set(depth, height, width);
+    mesh.position.set(x, y, z);
+    if (shelf) mesh.rotation.z = slope;
+    housingGroup.add(mesh);
+  }
+  part(0.4, 1, 0, 0.1, 2, 1.1);
+  for (const side of [-1, 1]) part(0, 1, side * 0.51, 0.9, 2, 0.08);
+  part(0, 1.95, 0, 0.9, 0.1, 1.1);
+  part(0, 0.165, 0, 0.9, 0.33, 1.1);
+  part(-0.4, 1.835, 0, 0.1, 0.13, 0.94);
+  for (let row = 0; row < 4; row++) part(-0.12, shelfY(row), 0, 0.6, 0.03, 0.94, true);
+
   if (scene) {
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.45, metalness: 0.45 });
-    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.6 });
-    const marqueeTex = createVendingMarqueeTexture();
-    const marqueeMat = new THREE.MeshStandardMaterial({
-      map: marqueeTex ?? undefined,
-      emissiveMap: marqueeTex ?? undefined,
-      emissive: 0xffffff,
-      emissiveIntensity: 0.4,
+    const texture = createVendingMarqueeTexture();
+    display = new THREE.MeshStandardMaterial({
+      map: texture, emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: 0.4,
     });
-    hMats.push(bodyMat, shelfMat, marqueeMat);
-    if (marqueeTex) hTexs.push(marqueeTex);
-
-    const backGeo = new THREE.BoxGeometry(0.1, 2.0, 1.1);
-    const sideGeo = new THREE.BoxGeometry(0.9, 2.0, 0.08);
-    const capGeo = new THREE.BoxGeometry(0.9, 0.1, 1.1);
-    const shelfGeo = new THREE.BoxGeometry(0.6, 0.03, 0.94);
+    if (texture) hTexs.push(texture);
+    hMats.push(display);
     const marqueeGeo = new THREE.PlaneGeometry(0.86, 0.2);
-    hGeos.push(backGeo, sideGeo, capGeo, shelfGeo, marqueeGeo);
-
-    const back = new THREE.Mesh(backGeo, bodyMat);
-    back.position.set(0.4, 1.0, 0);
-    const left = new THREE.Mesh(sideGeo, bodyMat);
-    left.position.set(0, 1.0, -0.51);
-    const right = new THREE.Mesh(sideGeo, bodyMat);
-    right.position.set(0, 1.0, 0.51);
-    const top = new THREE.Mesh(capGeo, bodyMat);
-    top.position.set(0, 1.95, 0);
-    const bottom = new THREE.Mesh(capGeo, bodyMat);
-    bottom.position.set(0, 0.15, 0);
-
-    const marquee = new THREE.Mesh(marqueeGeo, marqueeMat);
+    hGeos.push(marqueeGeo);
+    const marquee = new THREE.Mesh(marqueeGeo, display);
     marquee.rotation.y = -Math.PI / 2;
-    marquee.position.set(-0.455, 1.82, 0);
-
-    housingGroup.add(back, left, right, top, bottom, marquee);
-
-    for (let s = 0; s < 4; s += 1) {
-      const shelf = new THREE.Mesh(shelfGeo, shelfMat);
-      shelf.position.set(0.05, 0.48 + s * 0.32, 0);
-      housingGroup.add(shelf);
-    }
+    marquee.position.set(-0.455, 1.875, 0);
+    housingGroup.add(marquee);
   }
 
   registry.register({
@@ -584,7 +593,7 @@ export function spawnVendingMachine(ctx: PropSpawnContext, id: string, position:
     mobilityState: 'fixed',
     children: new Set(),
     render: addMeshGroup(scene, housingGroup, hGeos, hMats, hTexs),
-    physics: { colliders: [housingCol] },
+    physics: { colliders: housingCols },
   });
 
   // Independent front glass pane
@@ -611,7 +620,7 @@ export function spawnVendingMachine(ctx: PropSpawnContext, id: string, position:
     glassGroup.add(new THREE.Mesh(glassGeo, glassMat));
   }
 
-  registry.register({
+  const glass = registry.register({
     id: `${id}:glass`,
     kind: 'vending-glass',
     damageState: 'intact',
@@ -626,16 +635,24 @@ export function spawnVendingMachine(ctx: PropSpawnContext, id: string, position:
   const itemColors = [0xdc2626, 0x2563eb, 0x16a34a, 0xeab308];
   let itemIndex = 1;
   for (let shelf = 0; shelf < 4; shelf += 1) {
-    const sy = position.y + 0.56 + shelf * 0.32;
+    // Place cans on the sloped support, with their bases parallel to it.
+    const sy = position.y + shelfY(shelf) - 0.10 * Math.sin(slope) + 0.086 * Math.cos(slope);
     for (let slot = 0; slot < 6; slot += 1) {
       const sz = position.z - 0.35 + slot * 0.14;
-      const sx = position.x - 0.12;
+      const sx = position.x - 0.12 - 0.10 * Math.cos(slope) - 0.086 * Math.sin(slope);
       const itemId = `${id}:item-${String(itemIndex).padStart(2, '0')}`;
       itemIndex += 1;
 
       const itemGroup = new THREE.Group();
       itemGroup.name = itemId;
       itemGroup.position.set(sx, sy, sz);
+      itemGroup.rotation.z = slope;
+      const body = world.createRigidBody(rapier.RigidBodyDesc.fixed()
+        .setTranslation(sx, sy, sz).setRotation(rotation));
+      const can = world.createCollider(rapier.ColliderDesc.cylinder(0.07, 0.032)
+        .setMass(0.35).setFriction(0.08)
+        .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)), body);
+      if (slot < VENDING_RELEASE_COLUMNS) items.push({ id: itemId, body });
       const iGeos: THREE.BufferGeometry[] = [];
       const iMats: THREE.Material[] = [];
       if (scene) {
@@ -657,8 +674,23 @@ export function spawnVendingMachine(ctx: PropSpawnContext, id: string, position:
         mobilityState: 'mounted',
         parentId: `${id}:housing`,
         children: new Set(),
+        physics: { body, colliders: [can] },
         render: addMeshGroup(scene, itemGroup, iGeos, iMats),
       });
     }
   }
+
+  bindGlass(ctx, glass, () => {
+    if (display) {
+      display.emissiveIntensity = 0;
+      display.color.setHex(0x353535);
+    }
+    // Unlock the stock in place. Gravity and the incline supply all motion.
+    for (const item of items) {
+      const entity = registry.get(item.id);
+      if (!entity || !item.body.isValid()) continue;
+      item.body.setBodyType(rapier.RigidBodyType.Dynamic, true);
+      entity.mobilityState = 'dynamic';
+    }
+  });
 }

@@ -21,7 +21,7 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
     if (!hit) return;
     const mapping = registry.getByColliderHandle(hit.collider.handle);
     const entity = mapping && registry.get(mapping.entityId);
-    if (!entity?.physics?.body || !['chair', 'trash-bin', 'extinguisher'].includes(entity.kind)) return;
+    if (!entity?.physics?.body || !['chair', 'trash-bin', 'extinguisher', 'vending-item'].includes(entity.kind)) return;
     if (entity.mobilityState === 'dynamic' ||
         (entity.kind === 'extinguisher' && entity.mobilityState === 'mounted')) return entity;
   }
