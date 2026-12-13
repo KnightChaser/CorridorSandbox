@@ -1,20 +1,19 @@
 # Corridor Sandbox — Progress and handoff
 
-> Canonical operational checkpoint. Update at the end of every task or interrupted session. This file records observed implementation status, not aspirations. Initial template; no implementation or tests have been performed.
+> Canonical operational checkpoint. Update at the end of every task or interrupted session. This file records observed implementation status, not aspirations.
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T08:02:00+09:00
-- Agent / model: Antigravity
-- Branch / HEAD: `main` / `0ae2d6b` (updating with E2E & Task 04 acceptance)
-- Working tree: clean after commit
-- Last accepted task: Task 04 — Procedural props
+- Last updated: 2026-12-14T08:11:42+09:00
+- Agent / model: Codex / GPT-6
+- Branch / HEAD before checkpoint commit: `main` / `f0c298b`
+- Last accepted task: Task 05 — Grab, drop and throw
 - Current authorized task: none
-- Recommended next task: Task 05 — Grab, drop and throw
 - Overall status: ACCEPTED
-- Run command: `npm ci` then `npm run dev` (`http://127.0.0.1:5173`)
-- Blocking issues: none (`ISSUE-001` resolved)
 - Pending user review: none
+- Recommended next task: Task 06 — Generic impact and damage after authorization
+- Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
+- Blocking issues: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
 
 ## Task status
@@ -28,7 +27,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 02 | Entity and lifecycle foundation | 01 | ACCEPTED |
 | 03 | PBR and lighting | 02 | ACCEPTED |
 | 04 | Procedural props | 03 | ACCEPTED |
-| 05 | Grab, drop and throw | 04 | NOT_STARTED |
+| 05 | Grab, drop and throw | 04 | ACCEPTED |
 | 06 | Generic impact and damage | 05 | NOT_STARTED |
 | 07 | Glass and vending machine | 06 | NOT_STARTED |
 | 08 | Special props and lighting | 07 | NOT_STARTED |
@@ -41,11 +40,12 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
-| `npm run typecheck` | PASS | `tsc --noEmit` exited with code 0 |
-| `npm test` | PASS | `vitest run`: 7 files, 10/10 tests passed (`rapier.smoke`, `fixedStep`, `playerController`, `entityRegistry`, `worldSession`, `assetsManifest`, `corridorInventory`) |
-| `npm run build` | PASS | `vite build` succeeded (`dist/` built in 675ms) |
-| Browser smoke test (`npm run test:e2e`) | PASS | `playwright test`: 1/1 passed (`e2e/smoke.spec.ts`, 7.5s) after `npx playwright install chromium` |
-| GPU / audio / manual walkthrough | PASS | User verified Task 04 procedural props in desktop browser |
+| `npm.cmd run typecheck` | PASS | TypeScript, no diagnostics |
+| `npm.cmd test` | PASS | Vitest 13/13 in 8 files, including Task 04 inventory and Task 05 grab tests |
+| `npm.cmd run build` | PASS | Vite 756 ms, chunk size warning |
+| `npm.cmd run test:e2e` | PASS | Chromium startup smoke 1/1 in 8.4 s, no page or console errors. Warnings for undefined bumpMap, PCFSoftShadowMap fallback and terminal color settings |
+| `git diff --check` | PASS | Only line ending notices |
+| Manual play | PASS | User confirmed Task 05 with “Verified.” Close-wall behavior also tested in Rapier |
 
 ## Open issues / decisions
 
@@ -53,6 +53,15 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 05 — Grab, drop and throw (2026-12-14T08:08:26+09:00)
+
+- Codex / GPT-6, main at d35ae26. Verified clean start, Task 04 acceptance commit and inventory. User requested next eligible task only. ACCEPTED by user. Implementation `e974939`, tests `912cdaf`, standing local commit instructions in `AGENTS.md` at `f0c298b`.
+- `src/engine/interaction/grab.ts` implements first-hit targeting within 2.6 m, one held prop, speed/acceleration caps, CCD, angular damping, collision and bounded throw. `src/engine/physics/playerController.ts` labels the capsule for ray exclusion. Existing character movement policy unchanged, held props still collide with player and world.
+- `src/entities/props.ts` gives the mounted extinguisher a fixed body converted in place on pickup. `src/engine/state/worldSession.ts` handles stepping, render sync and teardown. `src/main.ts`, `src/ui/inputController.ts`, `src/ui/hud.ts`, `index.html`, `src/style.css` connect E/RMB, focus, pause release, hints and F3 held ID.
+- `tests/grab.test.ts` covers reach, occlusion, detachment, ownership, drop, retrieval, throw, reset and pushing a chair against a wall for 180 steps then settling. Commands and results above. No new dependencies or assets.
+- Manual review confirmed by user. Reproduction steps follow. Run dev server, click to play, aim at a chair, bin and extinguisher in turn. Press E, carry down the hall, turn against a wall and check for clipping or instability. E to drop, retrieve with E, right-click to throw, then retrieve again. Verify glass blocks selection and vending housing cannot be picked up. Check F3 held ID clears on Esc, resume and confirm release, then reset and confirm original placements and mount.
+- Task 06 awaits authorization.
 
 ### Task 04 — Procedural props (2026-12-14T07:56:00+09:00)
 
