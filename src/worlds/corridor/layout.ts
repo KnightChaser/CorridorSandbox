@@ -76,18 +76,6 @@ function buildWestWallSegments(): CorridorSegment[] {
     });
   });
 
-  // Temporary barriers at the 3 window apertures (removed when real glass arrives in Task 07)
-  WINDOW_Z_CENTERS.forEach((wz, idx) => {
-    segments.push({
-      id: `temp-window-barrier-${idx}`,
-      kind: 'temporary-barrier',
-      center: { x: westX, y: windowMidY, z: wz },
-      size: { x: 0.06, y: windowH, z: WINDOW_WIDTH },
-      color: 0xd9822b,
-      opacity: 0.38,
-    });
-  });
-
   return segments;
 }
 
@@ -162,6 +150,59 @@ function buildFarEndAndAlcoveSegments(): CorridorSegment[] {
   ];
 }
 
+function buildLightwellSegments(): CorridorSegment[] {
+  // Shallow sealed exterior lightwell outside west windows (x in [-2.7, -3.9])
+  const wellBackX = -3.9;
+  const wellMidX = -3.3;
+  const wellWidth = 1.2;
+  const wellLength = 15.0;
+  return [
+    {
+      id: 'lightwell-back',
+      kind: 'shell',
+      center: { x: wellBackX, y: H / 2, z: 0 },
+      size: { x: WALL_THICKNESS, y: H, z: wellLength },
+      color: 0x263140,
+    },
+    {
+      id: 'lightwell-floor',
+      kind: 'shell',
+      center: { x: wellMidX, y: -WALL_THICKNESS / 2, z: 0 },
+      size: { x: wellWidth, y: WALL_THICKNESS, z: wellLength },
+      color: 0x2d3540,
+    },
+    {
+      id: 'lightwell-ceiling',
+      kind: 'shell',
+      center: { x: wellMidX, y: H + WALL_THICKNESS / 2, z: 0 },
+      size: { x: wellWidth, y: WALL_THICKNESS, z: wellLength },
+      color: 0x3b4554,
+    },
+    {
+      id: 'lightwell-north',
+      kind: 'shell',
+      center: { x: wellMidX, y: H / 2, z: -wellLength / 2 },
+      size: { x: wellWidth, y: H, z: WALL_THICKNESS },
+      color: 0x263140,
+    },
+    {
+      id: 'lightwell-south',
+      kind: 'shell',
+      center: { x: wellMidX, y: H / 2, z: wellLength / 2 },
+      size: { x: wellWidth, y: H, z: WALL_THICKNESS },
+      color: 0x263140,
+    },
+  ];
+}
+
+export const CROUCH_TEST_OVERHANG_SEGMENT: CorridorSegment = {
+  id: 'test-obstacle-overhang',
+  kind: 'test-obstacle',
+  center: { x: 1.5, y: 2.425, z: -3.0 },
+  size: { x: 1.6, y: 2.15, z: 1.4 },
+  color: 0x4c7a9b,
+};
+
 export const CORRIDOR_SEGMENTS: readonly CorridorSegment[] = [
   // Floor (top at y = 0)
   {
@@ -197,20 +238,5 @@ export const CORRIDOR_SEGMENTS: readonly CorridorSegment[] = [
   },
   ...buildWestWallSegments(),
   ...buildFarEndAndAlcoveSegments(),
-  // Static collision test obstacle (leaves > 2.5 m clear path)
-  {
-    id: 'test-obstacle-crate',
-    kind: 'test-obstacle',
-    center: { x: 1.4, y: 0.75, z: 2.0 },
-    size: { x: 1.0, y: 1.5, z: 1.0 },
-    color: 0x4c7a9b,
-  },
-  // Low crouch-clearance overhang (bottom at y = 1.35 m: crouched 1.1 m fits, standing 1.8 m does not)
-  {
-    id: 'test-obstacle-overhang',
-    kind: 'test-obstacle',
-    center: { x: 1.5, y: 2.425, z: -3.0 },
-    size: { x: 1.6, y: 2.15, z: 1.4 },
-    color: 0x4c7a9b,
-  },
+  ...buildLightwellSegments(),
 ];

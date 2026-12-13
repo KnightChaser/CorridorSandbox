@@ -6,7 +6,20 @@ import { createMutationQueue, type MutationQueue } from '../physics/mutationQueu
 import { createPlayerController, type PlayerController, type PlayerInputState } from '../physics/playerController';
 import { createPhysicsWorld } from '../physics/rapier';
 import { buildCorridorColliders, buildCorridorGraybox, type CorridorGrayboxHandle } from '../../worlds/corridor/buildCorridor';
-import type { DynamicFixtureDescriptor, WorldDescriptor } from '../../worlds/corridor/descriptors';
+import type { DynamicFixtureDescriptor, PropDescriptor, WorldDescriptor } from '../../worlds/corridor/descriptors';
+import {
+  spawnChair,
+  spawnDoor,
+  spawnExtinguisher,
+  spawnPictureFrame,
+  spawnTrashBin,
+  spawnTv,
+  spawnVendingMachine,
+  spawnWallClock,
+  spawnWindowAssembly,
+  type PropSpawnContext,
+} from '../../entities/props';
+import { CORRIDOR_LIGHT_ZONES } from '../rendering/lighting';
 
 export interface WorldSession {
   getWorld: () => RAPIER.World;
@@ -137,7 +150,63 @@ export function createWorldSession(
     for (const fixture of descriptor.fixtures) {
       spawnDynamicFixture(rapier, world, scene, registry, fixture);
     }
+
+    const propCtx: PropSpawnContext = { rapier, world, scene, registry };
+    for (const prop of descriptor.props) {
+      spawnPropFromDescriptor(propCtx, prop);
+    }
+
+    for (const zone of CORRIDOR_LIGHT_ZONES) {
+      if (zone.id === 'light-fixture-alcove') {
+        continue;
+      }
+      const lightCol = world.createCollider(
+        rapier.ColliderDesc.cuboid(0.21, 0.04, 0.67)
+          .setTranslation(zone.position.x, zone.position.y + 0.02, zone.position.z)
+          .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+      );
+      registry.register({
+        id: zone.id,
+        kind: 'light-fixture',
+        damageState: 'intact',
+        mobilityState: 'fixed',
+        children: new Set(),
+        physics: { colliders: [lightCol] },
+      });
+    }
   };
+
+  function spawnPropFromDescriptor(ctx: PropSpawnContext, prop: PropDescriptor): void {
+    switch (prop.kind) {
+      case 'window':
+        spawnWindowAssembly(ctx, prop.id, prop.position);
+        break;
+      case 'vending':
+        spawnVendingMachine(ctx, prop.id, prop.position);
+        break;
+      case 'chair':
+        spawnChair(ctx, prop.id, prop.position, prop.yaw);
+        break;
+      case 'trash-bin':
+        spawnTrashBin(ctx, prop.id, prop.position);
+        break;
+      case 'extinguisher':
+        spawnExtinguisher(ctx, prop.id, prop.position);
+        break;
+      case 'picture-frame':
+        spawnPictureFrame(ctx, prop.id, prop.position, prop.variant);
+        break;
+      case 'wall-clock':
+        spawnWallClock(ctx, prop.id, prop.position);
+        break;
+      case 'tv':
+        spawnTv(ctx, prop.id, prop.position);
+        break;
+      case 'door':
+        spawnDoor(ctx, prop.id, prop.position);
+        break;
+    }
+  }
 
   const syncRender = (): void => {
     if (!scene) {
