@@ -75,11 +75,18 @@ async function bootstrap(): Promise<void> {
 
     const input = createInputController({
       canvas,
+      onGrab: () => {
+        if (!paused) session.getGrab().toggle(session.getPlayer().getState());
+      },
+      onThrow: () => {
+        if (!paused) session.getGrab().release(session.getPlayer().getState());
+      },
       onLookDelta: (dx, dy) => session.getPlayer().applyLookDelta(dx, dy),
       onToggleDebugHud: () => hud.toggleDebug(),
       onToggleColliderDebug: () => colliderDebug.toggle(),
       onPauseChange: (nextPaused) => {
         paused = nextPaused;
+        if (paused) session.getGrab().release();
         fixedStep.resetAccumulator();
         hud.setPaused(paused);
       },
@@ -113,7 +120,10 @@ async function bootstrap(): Promise<void> {
       colliderDebug.update(session.getWorld());
       rendererHandle.render();
 
+      const grab = session.getGrab();
+      hud.updateHint(grab.heldId(), paused ? undefined : grab.target(session.getPlayer().getState())?.kind);
       hud.updateDebug({
+        heldId: grab.heldId(),
         fps: 1000 / Math.max(smoothedFrameMs, 0.1),
         frameMs: smoothedFrameMs,
         player: session.getPlayer().getState(),

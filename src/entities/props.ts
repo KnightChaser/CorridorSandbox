@@ -184,10 +184,14 @@ export function spawnTrashBin(ctx: PropSpawnContext, id: string, position: Vec3)
 
 export function spawnExtinguisher(ctx: PropSpawnContext, id: string, position: Vec3): void {
   const { rapier, world, scene, registry } = ctx;
+  const body = world.createRigidBody(
+    rapier.RigidBodyDesc.fixed().setTranslation(position.x, position.y, position.z),
+  );
   const col = world.createCollider(
     rapier.ColliderDesc.cylinder(0.28, 0.09)
-      .setTranslation(position.x, position.y, position.z)
+      .setMass(4)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+    body,
   );
 
   const group = new THREE.Group();
@@ -219,7 +223,7 @@ export function spawnExtinguisher(ctx: PropSpawnContext, id: string, position: V
     mobilityState: 'mounted',
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats),
-    physics: { colliders: [col] },
+    physics: { body, colliders: [col] },
   });
 }
 

@@ -1,3 +1,4 @@
+import { CollisionGroup, packCollisionGroups } from './collisionGroups';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Vec3 } from '../../worlds/corridor/config';
 
@@ -61,7 +62,8 @@ export function createPlayerController(
   );
   const body = world.createRigidBody(bodyDesc);
   const collider = world.createCollider(
-    rapier.ColliderDesc.capsule(halfHeight, PLAYER_RADIUS),
+    rapier.ColliderDesc.capsule(halfHeight, PLAYER_RADIUS)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PLAYER, CollisionGroup.ALL)),
     body,
   );
 

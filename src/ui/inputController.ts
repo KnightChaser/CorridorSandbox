@@ -2,6 +2,8 @@ import type { PlayerInputState } from '../engine/physics/playerController';
 
 export interface InputControllerOptions {
   canvas: HTMLCanvasElement;
+  onGrab: () => void;
+  onThrow: () => void;
   onLookDelta: (dx: number, dy: number) => void;
   onToggleDebugHud: () => void;
   onToggleColliderDebug: () => void;
@@ -27,6 +29,7 @@ export function createInputController(options: InputControllerOptions): InputCon
 
   const requestLock = (): void => {
     if (!isLocked() && typeof canvas.requestPointerLock === 'function') {
+      canvas.focus();
       canvas.requestPointerLock();
     }
   };
@@ -45,6 +48,8 @@ export function createInputController(options: InputControllerOptions): InputCon
     if (!isLocked()) {
       return;
     }
+    if (event.target instanceof HTMLElement && event.target.closest('button, input, textarea, select, [contenteditable]')) return;
+    if (event.code === 'KeyE' && !event.repeat) options.onGrab();
     if (event.code === 'Space') {
       event.preventDefault();
     }
@@ -78,6 +83,10 @@ export function createInputController(options: InputControllerOptions): InputCon
     onPauseChange(true);
   };
 
+  const handleMouseDown = (event: MouseEvent): void => {
+    if (isLocked() && event.button === 2) options.onThrow();
+  };
+
   const handleContextMenu = (event: MouseEvent): void => {
     if (isLocked()) {
       event.preventDefault();
@@ -89,6 +98,7 @@ export function createInputController(options: InputControllerOptions): InputCon
   window.addEventListener('mousemove', handleMouseMove);
   window.addEventListener('blur', handleBlur);
   document.addEventListener('pointerlockchange', handlePointerLockChange);
+  canvas.addEventListener('mousedown', handleMouseDown);
   canvas.addEventListener('contextmenu', handleContextMenu);
 
   return {
@@ -110,6 +120,7 @@ export function createInputController(options: InputControllerOptions): InputCon
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('blur', handleBlur);
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
+      canvas.removeEventListener('mousedown', handleMouseDown);
       canvas.removeEventListener('contextmenu', handleContextMenu);
     },
   };

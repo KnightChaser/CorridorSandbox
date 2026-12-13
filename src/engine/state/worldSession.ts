@@ -1,3 +1,4 @@
+import { createGrabController } from '../interaction/grab';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { createEntityRegistry, type EntityRegistry } from '../entities/registry';
@@ -25,6 +26,7 @@ export interface WorldSession {
   getWorld: () => RAPIER.World;
   getRegistry: () => EntityRegistry;
   getMutationQueue: () => MutationQueue;
+  getGrab: () => ReturnType<typeof createGrabController>;
   getPlayer: () => PlayerController;
   step: (dt: number, input: PlayerInputState) => void;
   reset: () => void;
@@ -112,6 +114,7 @@ export function createWorldSession(
   let registry: EntityRegistry;
   let mutationQueue: MutationQueue;
   let corridorHandle: CorridorGrayboxHandle | null = null;
+  let grab: ReturnType<typeof createGrabController>;
   let player: PlayerController;
 
   const buildRuntime = (): void => {
@@ -145,6 +148,7 @@ export function createWorldSession(
       }
     });
 
+    grab = createGrabController(rapier, world, registry);
     player = createPlayerController(rapier, world, descriptor.corridor.spawn.position);
 
     for (const fixture of descriptor.fixtures) {
@@ -215,7 +219,7 @@ export function createWorldSession(
     for (const entity of registry.getAll()) {
       const body = entity.physics?.body;
       const obj = entity.render?.object;
-      if (body && obj && entity.mobilityState === 'dynamic') {
+      if (body && obj && body.isDynamic()) {
         const t = body.translation();
         const r = body.rotation();
         obj.position.set(t.x, t.y, t.z);
@@ -225,6 +229,7 @@ export function createWorldSession(
   };
 
   const teardownRuntime = (): void => {
+    grab.release();
     mutationQueue.clear();
     player.dispose();
     registry.clear(world);
@@ -239,9 +244,11 @@ export function createWorldSession(
     getWorld: () => world,
     getRegistry: () => registry,
     getMutationQueue: () => mutationQueue,
+    getGrab: () => grab,
     getPlayer: () => player,
     step: (dt: number, input: PlayerInputState) => {
       player.step(dt, input);
+      grab.step(player.getState(), dt);
       world.step();
       mutationQueue.flush();
       syncRender();
