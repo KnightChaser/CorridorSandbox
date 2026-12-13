@@ -4,17 +4,17 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-13T22:32:00+09:00
+- Last updated: 2026-12-13T22:36:30+09:00
 - Agent / model: Antigravity
-- Branch / HEAD: `main` / `774daeb`
-- Working tree: uncommitted Task 00 bootstrap files
+- Branch / HEAD: `main` / `0427eb1` (updating with Task 01 commits)
+- Working tree: clean after Task 01 commits
 - Last accepted task: Task 00 — Bootstrap
-- Current authorized task: none
-- Recommended next task: Task 01 — Corridor and player
-- Overall status: ACCEPTED
+- Current authorized task: Task 01 — Corridor and player
+- Recommended next task: Task 02 — Entity and lifecycle foundation
+- Overall status: READY_FOR_REVIEW
 - Run command: `npm ci` then `npm run dev` (`http://127.0.0.1:5173`)
 - Blocking issues: `ISSUE-001` (Playwright E2E smoke test blocked in sandbox; requires `npx playwright install chromium` and local browser execution)
-- Pending user review: none
+- Pending user review: Task 01 manual walkthrough (`http://127.0.0.1:5173`) and acceptance
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
 
 ## Task status
@@ -24,7 +24,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | ID | Task | Depends on | Status |
 |---|---|---|---|
 | 00 | Bootstrap | — | ACCEPTED |
-| 01 | Corridor and player | 00 | NOT_STARTED |
+| 01 | Corridor and player | 00 | READY_FOR_REVIEW |
 | 02 | Entity and lifecycle foundation | 01 | NOT_STARTED |
 | 03 | PBR and lighting | 02 | NOT_STARTED |
 | 04 | Procedural props | 03 | NOT_STARTED |
@@ -41,12 +41,11 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
-| `npm ci` | PASS | Added 52 packages cleanly from `package-lock.json` |
 | `npm run typecheck` | PASS | `tsc --noEmit` exited with code 0 |
-| `npm test` | PASS | `vitest run`: 1/1 passed (`tests/rapier.smoke.test.ts`, 138ms) |
-| `npm run build` | PASS | `vite build` succeeded (`dist/` built in 1.02s) |
-| Browser smoke test (`npm run test:e2e`) | BLOCKED | `ISSUE-001`: failed in 8ms and hung on `webServer` teardown in sandbox; requires `npx playwright install chromium` and local browser execution |
-| GPU / audio / manual walkthrough | PASS | User verified `npm run dev` at `localhost:5173` in WebGL 2 desktop browser |
+| `npm test` | PASS | `vitest run`: 3 files, 4/4 tests passed (`rapier.smoke`, `fixedStep`, `playerController`) |
+| `npm run build` | PASS | `vite build` succeeded (`dist/` built in 302ms) |
+| Browser smoke test (`npm run test:e2e`) | BLOCKED | `ISSUE-001`: blocked in sandbox; requires `npx playwright install chromium` and local browser execution |
+| GPU / audio / manual walkthrough | NOT_RUN | Pending user walkthrough of Task 01 controls/collision in desktop browser |
 
 ## Open issues / decisions
 
@@ -54,6 +53,21 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 01 — Corridor and player (2026-12-13T22:36:30+09:00)
+
+- Agent/model, branch, HEAD (actual), working tree: Antigravity, `main`, `0427eb1` (followed by Task 01 local commits), clean
+- Authorization and scope: Task 01 — Corridor and player only
+- Status: READY_FOR_REVIEW
+- Implemented behavior: Graybox 25m × 5m × 3.5m corridor with 3 west window apertures (translucent temporary barriers), far-end door aperture leading to a bounded alcove, static collision crate, and low crouch-clearance overhang; fixed 1/60s step runner (max 5 substeps, dropped-step counter, pause accumulator reset); Rapier capsule FPS controller (`WASD` normalized diagonal, `Shift` sprint, `Space` jump, `Ctrl` crouch with ceiling clearance check, clamped mouse pitch); pointer lock & blur pause; `F3` debug HUD and `F4` collider wireframe toggle.
+- Changed files (paths + reason): `src/worlds/corridor/layout.ts`, `src/worlds/corridor/buildCorridor.ts`, `src/engine/physics/fixedStep.ts`, `src/engine/physics/playerController.ts`, `src/engine/rendering/debugColliders.ts`, `src/ui/inputController.ts`, `src/ui/hud.ts`, `index.html`, `src/style.css`, `src/main.ts`, `tests/fixedStep.test.ts`, `tests/playerController.test.ts`, `docs/PROGRESS.md`.
+- Tests: `npm run typecheck` -> PASS; `npm test` -> PASS (3 files, 4/4 tests); `npm run build` -> PASS; `npm run test:e2e` -> BLOCKED (`ISSUE-001`).
+- Manual walkthrough: Pending user walkthrough at `http://127.0.0.1:5173` (click to play, `WASD`, `Shift`, `Space`, `Ctrl` under overhang, `F3`, `F4`, `Esc`).
+- Evidence: Terminal outputs recorded above.
+- Asset/license/dependency changes: None.
+- Decisions, deviations, known bugs and blockers: `ISSUE-001` (Playwright E2E blocked in sandbox).
+- Next eligible task and prerequisites: Task 02 — Entity and lifecycle foundation (awaiting user acceptance/authorization).
+- User review / acceptance (quote or summarize actual instruction): Pending.
 
 ### Task 00 — Bootstrap (2026-12-13T22:30:00+09:00)
 
