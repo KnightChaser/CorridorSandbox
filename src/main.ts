@@ -124,6 +124,7 @@ async function bootstrap(): Promise<void> {
       hud.updateHint(grab.heldId(), paused ? undefined : grab.target(session.getPlayer().getState())?.kind);
       hud.updateDebug({
         heldId: grab.heldId(),
+        impacts: session.getImpacts(),
         fps: 1000 / Math.max(smoothedFrameMs, 0.1),
         frameMs: smoothedFrameMs,
         player: session.getPlayer().getState(),

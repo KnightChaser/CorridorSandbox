@@ -21,6 +21,7 @@ export type DynamicFixtureDescriptor =
     };
 
 export type PropDescriptor =
+  | { readonly id: string; readonly kind: 'test-panel'; readonly position: Vec3 }
   | { readonly id: string; readonly kind: 'window'; readonly position: Vec3 }
   | { readonly id: string; readonly kind: 'vending'; readonly position: Vec3 }
   | { readonly id: string; readonly kind: 'chair'; readonly position: Vec3; readonly yaw?: number }
@@ -42,6 +43,7 @@ export interface WorldDescriptor {
 export const CORRIDOR_TEST_FIXTURES: readonly DynamicFixtureDescriptor[] = [];
 
 export const CORRIDOR_PROP_DESCRIPTORS: readonly PropDescriptor[] = [
+  { id: 'panel-01', kind: 'test-panel', position: { x: -2.38, y: 1.45, z: -8.0 } },
   // 3 West windows
   { id: 'window-01', kind: 'window', position: { x: -2.6, y: 1.7, z: -5.0 } },
   { id: 'window-02', kind: 'window', position: { x: -2.6, y: 1.7, z: 0.0 } },

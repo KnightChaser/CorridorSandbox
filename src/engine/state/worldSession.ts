@@ -1,3 +1,6 @@
+import { createImpacts, type ImpactEvent } from '../physics/impacts';
+import { createImpactMarks } from '../rendering/impactMarks';
+import { spawnTestPanel } from '../../entities/testPanel';
 import { createGrabController } from '../interaction/grab';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
@@ -26,6 +29,7 @@ export interface WorldSession {
   getWorld: () => RAPIER.World;
   getRegistry: () => EntityRegistry;
   getMutationQueue: () => MutationQueue;
+  getImpacts: () => readonly ImpactEvent[];
   getGrab: () => ReturnType<typeof createGrabController>;
   getPlayer: () => PlayerController;
   step: (dt: number, input: PlayerInputState) => void;
@@ -114,6 +118,8 @@ export function createWorldSession(
   let registry: EntityRegistry;
   let mutationQueue: MutationQueue;
   let corridorHandle: CorridorGrayboxHandle | null = null;
+  let impacts: ReturnType<typeof createImpacts>;
+  let marks: ReturnType<typeof createImpactMarks>;
   let grab: ReturnType<typeof createGrabController>;
   let player: PlayerController;
 
@@ -122,6 +128,8 @@ export function createWorldSession(
     world.timestep = descriptor.simulation.fixedStepSeconds;
     registry = createEntityRegistry();
     mutationQueue = createMutationQueue();
+    marks = createImpactMarks(scene);
+    impacts = createImpacts(rapier, world, registry, mutationQueue, marks.add);
 
     let shellColliders: RAPIER.Collider[];
     if (scene) {
@@ -160,6 +168,14 @@ export function createWorldSession(
       spawnPropFromDescriptor(propCtx, prop);
     }
 
+    // Include initially mounted bodies that can become dynamic on pickup.
+    for (const entity of registry.getAll()) {
+      if (!entity.physics?.body) continue;
+      for (const collider of entity.physics.colliders) {
+        collider.setActiveEvents(collider.activeEvents() | rapier.ActiveEvents.CONTACT_FORCE_EVENTS);
+      }
+    }
+
     for (const zone of CORRIDOR_LIGHT_ZONES) {
       if (zone.id === 'light-fixture-alcove') {
         continue;
@@ -182,6 +198,9 @@ export function createWorldSession(
 
   function spawnPropFromDescriptor(ctx: PropSpawnContext, prop: PropDescriptor): void {
     switch (prop.kind) {
+      case 'test-panel':
+        spawnTestPanel(ctx, prop.id, prop.position, impacts);
+        break;
       case 'window':
         spawnWindowAssembly(ctx, prop.id, prop.position);
         break;
@@ -231,6 +250,8 @@ export function createWorldSession(
   const teardownRuntime = (): void => {
     grab.release();
     mutationQueue.clear();
+    impacts.dispose();
+    marks.dispose();
     player.dispose();
     registry.clear(world);
     corridorHandle?.dispose();
@@ -245,11 +266,12 @@ export function createWorldSession(
     getRegistry: () => registry,
     getMutationQueue: () => mutationQueue,
     getGrab: () => grab,
+    getImpacts: () => impacts.history(),
     getPlayer: () => player,
     step: (dt: number, input: PlayerInputState) => {
       player.step(dt, input);
       grab.step(player.getState(), dt);
-      world.step();
+      impacts.step();
       mutationQueue.flush();
       syncRender();
     },

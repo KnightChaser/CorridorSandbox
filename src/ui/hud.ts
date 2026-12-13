@@ -1,7 +1,9 @@
+import type { ImpactEvent } from '../engine/physics/impacts';
 import type { RegistryStats } from '../engine/entities/types';
 import type { PlayerState } from '../engine/physics/playerController';
 
 export interface DebugHudSnapshot {
+  impacts: readonly ImpactEvent[];
   heldId: string | undefined;
   fps: number;
   frameMs: number;
@@ -71,6 +73,8 @@ export function createHud(
         `Held: ${snapshot.heldId ?? '-'}`,
         `Dropped steps: ${snapshot.droppedSteps} | Paused: ${snapshot.paused ? 'yes' : 'no'}`,
         `Colliders (F4): ${snapshot.colliderDebug ? 'ON' : 'OFF'}`,
+        ...snapshot.impacts.slice(0, 4).map(event =>
+          `#${event.tick} ${event.sourceId} → ${event.targetId}.${event.component} (${event.severity.toFixed(1)})`),
       ].join('\n');
     },
     dispose: () => {
