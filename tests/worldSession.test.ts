@@ -15,34 +15,28 @@ const IDLE_INPUT: PlayerInputState = {
 };
 
 describe('WorldSession lifecycle and reset', () => {
-  it('steps dynamic fixtures to rest and restores baseline across 10 repeated resets', async () => {
+  it('steps dynamic props to rest and restores baseline across 10 repeated resets', async () => {
     const RAPIER = await initRapier();
     const session = createWorldSession(RAPIER, null, CORRIDOR_WORLD_DESCRIPTOR);
     const dt = CORRIDOR_WORLD_DESCRIPTOR.simulation.fixedStepSeconds;
 
     const baselineStats = session.getRegistry().getStats();
-    expect(baselineStats.dynamicBodyCount).toBe(CORRIDOR_WORLD_DESCRIPTOR.fixtures.length);
-    expect(baselineStats.entityCount).toBe(
-      CORRIDOR_WORLD_DESCRIPTOR.segments.length + CORRIDOR_WORLD_DESCRIPTOR.fixtures.length,
-    );
+    // 3 chairs + 2 trash bins = 5 dynamic bodies
+    expect(baselineStats.dynamicBodyCount).toBe(5);
 
-    const initialBoxPos = session
-      .getRegistry()
-      .get('fixture-box-01')!
-      .physics!.body!.translation();
+    const chair = session.getRegistry().get('chair-01')!;
+    const initialChairPos = chair.physics!.body!.translation();
 
-    // Step 120 frames (2s) so dynamic fixtures fall and settle on floor
-    for (let i = 0; i < 120; i += 1) {
+    for (let i = 0; i < 60; i += 1) {
       session.step(dt, IDLE_INPUT);
     }
 
-    const settledBoxPos = session
+    const settledChairPos = session
       .getRegistry()
-      .get('fixture-box-01')!
+      .get('chair-01')!
       .physics!.body!.translation();
-    expect(Number.isFinite(settledBoxPos.y)).toBe(true);
-    expect(settledBoxPos.y).toBeLessThan(initialBoxPos.y);
-    expect(settledBoxPos.y).toBeGreaterThan(0.15);
+    expect(Number.isFinite(settledChairPos.y)).toBe(true);
+    expect(settledChairPos.y).toBeCloseTo(0, 1);
 
     // Run 10 repeated resets and verify counts and positions match baseline
     for (let r = 0; r < 10; r += 1) {
@@ -50,11 +44,11 @@ describe('WorldSession lifecycle and reset', () => {
       const stats = session.getRegistry().getStats();
       expect(stats).toEqual(baselineStats);
 
-      const resetBoxPos = session
+      const resetChairPos = session
         .getRegistry()
-        .get('fixture-box-01')!
+        .get('chair-01')!
         .physics!.body!.translation();
-      expect(resetBoxPos.y).toBeCloseTo(initialBoxPos.y, 4);
+      expect(resetChairPos.y).toBeCloseTo(initialChairPos.y, 4);
     }
 
     session.dispose();

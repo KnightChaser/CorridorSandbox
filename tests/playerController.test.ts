@@ -3,6 +3,7 @@ import { createPhysicsWorld, initRapier } from '../src/engine/physics/rapier';
 import { createPlayerController, type PlayerInputState } from '../src/engine/physics/playerController';
 import { buildCorridorColliders } from '../src/worlds/corridor/buildCorridor';
 import { CORRIDOR_CONFIG, SIMULATION_CONFIG } from '../src/worlds/corridor/config';
+import { CORRIDOR_SEGMENTS, CROUCH_TEST_OVERHANG_SEGMENT } from '../src/worlds/corridor/layout';
 
 const IDLE_INPUT: PlayerInputState = {
   forward: false,
@@ -71,7 +72,7 @@ describe('playerController in graybox corridor', () => {
     const dt = SIMULATION_CONFIG.fixedStepSeconds;
     world.timestep = dt;
 
-    buildCorridorColliders(RAPIER, world);
+    buildCorridorColliders(RAPIER, world, [...CORRIDOR_SEGMENTS, CROUCH_TEST_OVERHANG_SEGMENT]);
     // Spawn directly under the low overhang at (1.5, 0, -3.0) while crouching
     const player = createPlayerController(RAPIER, world, { x: 1.5, y: 0, z: -3.0 });
 
