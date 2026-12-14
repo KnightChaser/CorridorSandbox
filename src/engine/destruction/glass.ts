@@ -4,6 +4,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { EntityRegistry } from '../entities/registry';
 import type { EntityRecord } from '../entities/types';
 import { CollisionGroup, packCollisionGroups } from '../physics/collisionGroups';
+import { enableContactEvents } from '../physics/materials';
 import type { createImpacts, ImpactEvent } from '../physics/impacts';
 import { generateFracture2D, hashSeed } from './fracture2d';
 
@@ -237,6 +238,7 @@ function spawnShards(
         ),
       body,
     );
+    enableContactEvents(rapier, collider, 20);
 
     const mesh = scene ? new THREE.Mesh(geometry, material) : undefined;
     if (mesh) {
@@ -245,8 +247,9 @@ function spawnShards(
       geometry.dispose();
     }
 
+    const shardId = `${id}:shard-${index++}`;
     registry.register({
-      id: `${id}:shard-${index++}`,
+      id: shardId,
       kind: 'glass-shard',
       parentId: id,
       children: new Set(),
@@ -263,6 +266,10 @@ function spawnShards(
           }
         },
       },
+    });
+    registry.registerCollider(collider.handle, shardId, {
+      componentId: 'shard',
+      surfaceMaterial: 'glass',
     });
   }
 

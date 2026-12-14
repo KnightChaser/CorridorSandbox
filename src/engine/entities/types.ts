@@ -1,5 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type * as THREE from 'three';
+import type { SurfaceMaterial } from '../physics/materials';
 
 export type EntityDamageState = 'intact' | 'damaged' | 'broken';
 export type EntityMobilityState = 'fixed' | 'dynamic' | 'mounted' | 'held' | 'equipped';
@@ -51,7 +52,7 @@ export interface EntityRecord {
 export interface ColliderMapping {
   readonly entityId: string;
   readonly componentId?: string;
-  readonly surfaceMaterial?: string;
+  readonly surfaceMaterial?: SurfaceMaterial;
   readonly damageProfileId?: string;
 }
 

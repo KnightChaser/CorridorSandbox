@@ -4,6 +4,7 @@ import { bindGlass, type GlassContext } from '../engine/destruction/glass';
 import type { EntityRecord } from '../engine/entities/types';
 import type { CorridorLightingHandle } from '../engine/rendering/lighting';
 import { CollisionGroup, packCollisionGroups } from '../engine/physics/collisionGroups';
+import { enableContactEvents } from '../engine/physics/materials';
 
 const limits = { mount: 14, screen: 9, light: 7, bin: 12 };
 
@@ -56,15 +57,21 @@ function debris({ scene, registry, world, rapier }: GlassContext, parent: Entity
     const shape = paper ? rapier.ColliderDesc.ball(0.045) : rapier.ColliderDesc.cuboid(0.018, 0.018, 0.1325);
     const col = world.createCollider(shape.setMass(0.045).setFriction(0.75)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.FRAGMENT, CollisionGroup.ALL & ~CollisionGroup.PLAYER)), body);
+    enableContactEvents(rapier, col, 12);
     const mesh = geometry && material ? new THREE.Mesh(geometry, material) : makeScrap(index);
     scene?.add(mesh);
+    const debrisId = parent.id + ':' + kind + '-' + index;
     registry.register({
-      id: parent.id + ':' + kind + '-' + index, parentId: parent.id, kind, children: new Set(),
+      id: debrisId, parentId: parent.id, kind, children: new Set(),
       damageState: 'intact', mobilityState: 'dynamic', physics: { body, colliders: [col] },
       render: { object: mesh, dispose: () => {
         scene?.remove(mesh);
         if (paper || --remaining === 0) { mesh.geometry.dispose(); mesh.material.dispose(); }
       } },
+    });
+    registry.registerCollider(col.handle, debrisId, {
+      componentId: kind,
+      surfaceMaterial: paper ? 'paper' : 'plastic',
     });
   });
 }

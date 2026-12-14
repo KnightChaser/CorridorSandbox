@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { syncAttachedChildren } from '../entities/attachments';
 import { createEntityRegistry, type EntityRegistry } from '../entities/registry';
 import { CollisionGroup, packCollisionGroups } from '../physics/collisionGroups';
+import { enableContactEvents, inferDefaultMaterial } from '../physics/materials';
 import { createMutationQueue, type MutationQueue } from '../physics/mutationQueue';
 import { createPlayerController, type PlayerController, type PlayerInputState } from '../physics/playerController';
 import { createPhysicsWorld } from '../physics/rapier';
@@ -199,14 +200,6 @@ export function createWorldSession(
       spawnPropFromDescriptor(propCtx, prop);
     }
 
-    // Include initially mounted bodies that can become dynamic on pickup.
-    for (const entity of registry.getAll()) {
-      if (!entity.physics?.body) continue;
-      for (const collider of entity.physics.colliders) {
-        collider.setActiveEvents(collider.activeEvents() | rapier.ActiveEvents.CONTACT_FORCE_EVENTS);
-      }
-    }
-
     for (const zone of CORRIDOR_LIGHT_ZONES) {
       if (zone.id === 'light-fixture-alcove') {
         continue;
@@ -226,6 +219,25 @@ export function createWorldSession(
       });
     }
     special = createSpecialProps(propCtx, corridorHandle?.lighting);
+    // Include initially mounted bodies that can become dynamic on pickup,
+    // and assign explicit surfaceMaterial metadata to all registered colliders.
+    for (const entity of registry.getAll()) {
+      if (!entity.physics) continue;
+      entity.physics.colliders.forEach((collider, idx) => {
+        const existing = registry.getByColliderHandle(collider.handle);
+        const surfaceMaterial =
+          entity.kind === 'chair' && idx === 2
+            ? 'steel'
+            : (existing?.surfaceMaterial ?? inferDefaultMaterial(entity.kind));
+        registry.registerCollider(collider.handle, entity.id, {
+          ...existing,
+          surfaceMaterial,
+        });
+        if (entity.physics?.body) {
+          enableContactEvents(rapier, collider);
+        }
+      });
+    }
     flashlight = new THREE.SpotLight(0xfff4dd, 32, 14, 0.43, 0.55, 2);
     flashlight.name = 'flashlight';
     flashlight.visible = false;
