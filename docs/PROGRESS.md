@@ -7,11 +7,11 @@
 - Last updated: 2026-12-14T08:24:14+09:00
 - Agent / model: Codex / GPT-6
 - Branch / HEAD before checkpoint commit: `main` / `e2746fd`
-- Last accepted task: Task 06 — Generic impact and damage
-- Current authorized task: Task 07 — Glass and vending machine only
-- Overall status: READY_FOR_REVIEW
-- Pending user review: Window fracture, vending spill, retrieval and reset
-- Recommended next task: Task 08 — Special props and lighting after acceptance and authorization
+- Last accepted task: Task 07 — Glass and vending machine
+- Current authorized task: Task 08 — Special props and dynamic lights only
+- Overall status: IN_PROGRESS
+- Pending user review: none
+- Recommended next task: Task 08 — Special props and lighting (authorized)
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
@@ -29,8 +29,8 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 04 | Procedural props | 03 | ACCEPTED |
 | 05 | Grab, drop and throw | 04 | ACCEPTED |
 | 06 | Generic impact and damage | 05 | ACCEPTED |
-| 07 | Glass and vending machine | 06 | READY_FOR_REVIEW |
-| 08 | Special props and lighting | 07 | NOT_STARTED |
+| 07 | Glass and vending machine | 06 | ACCEPTED |
+| 08 | Special props and lighting | 07 | IN_PROGRESS |
 | 09 | Equippable sandbox tools | 08 | NOT_STARTED |
 | 10 | Soundscape and audio events | 09 | NOT_STARTED |
 | 11 | State retention and full reset | 10 | NOT_STARTED |
@@ -45,7 +45,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | `npm.cmd run build` | PASS | Vite 715 ms, large chunk warning |
 | `npm.cmd run test:e2e` | PASS | Chromium startup smoke 1/1 in 7.5 s. Three.js warnings for undefined bumpMap and shadow map fallback |
 | `git diff --cached --check` | PASS | Checked each commit |
-| Manual play | PENDING | Task 07 steps below |
+| Manual play | PASS | User confirmed Task 07 works well |
 
 ## Open issues / decisions
 
@@ -56,12 +56,12 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 
 ### Task 07 — Glass and vending machine (2026-12-14T08:24:14+09:00)
 
-- Codex / GPT-6, main, clean start at a35e13c. User confirmed Task 06 and authorized Task 07 only (200ddf5). READY_FOR_REVIEW.
+- Codex / GPT-6, main, clean start at a35e13c. User confirmed Task 06 and authorized Task 07 only (200ddf5). ACCEPTED by user.
 - Feature `92ef40c`. `src/engine/destruction/glass.ts` and `src/engine/state/worldSession.ts` bind one-shot glass responses at severity 10. Remove intact collision, hide the pane, retain its ID and emit a typed glass-break event for future audio. Per-pane seeded triangular prisms share rendering resources and use convex colliders, 48 per window and 24 for the machine. Shards persist until reset and exclude player contact.
 - `src/entities/props.ts` adds frame colliders, separate casing and shelves, and dims the display on fracture. Four low-friction shelves slope toward the opening at 0.32 radians. VENDING_RELEASE_COLUMNS defaults to six. The original 24 cans unlock in place and slide under gravity. `src/engine/interaction/grab.ts` permits pickup of loose cans.
 - Tests `e2746fd`, `tests/glass.test.ts`. Initial typecheck flagged an unused binding, corrected. Initial `npm.cmd test -- tests/glass.test.ts` failed 3/3 because Rapier reused the collider slot. Checked the original collider's validity, registry mapping, opening and lightwell directly. `npm.cmd test -- tests/glass.test.ts --silent=false` passed 3/3, with 22/24 cans outside after throwing the extinguisher and 24/24 after throwing the chair at 240 steps. Final suite above also checks repeat hits, retrieval, throwing and reset.
-- Manual review pending. Run `npm run dev`, throw a chair or extinguisher at a left window. Inspect the frame and opening with F4, then throw through it toward the sealed lightwell. Hit the vending glass opposite the middle window, check the display dims and most cans spill. Pick up a can with E, throw with RMB, hit the machine again and check for duplicates. Reset via Esc and verify intact panes, restored stock and cleared debris.
-- No dependencies or external assets added. Task 08 awaits acceptance and authorization.
+- User confirmed the feature works well. Run `npm run dev`, throw a chair or extinguisher at a left window. Inspect the frame and opening with F4, then throw through it toward the sealed lightwell. Hit the vending glass opposite the middle window, check the display dims and most cans spill. Pick up a can with E, throw with RMB, hit the machine again and check for duplicates. Reset via Esc and verify intact panes, restored stock and cleared debris.
+- No dependencies or external assets added. User authorized Task 08.
 
 ### Task 06 — Generic impact and damage (2026-12-14T08:17:17+09:00)
 
