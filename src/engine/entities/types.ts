@@ -23,6 +23,7 @@ export interface EntityRecord {
   readonly kind: string;
   damageState: EntityDamageState;
   mobilityState: EntityMobilityState;
+  door?: { angle: number; opening: boolean; toggle: () => void };
   parentId?: string;
   readonly children: Set<string>;
   render?: EntityRenderComponent;

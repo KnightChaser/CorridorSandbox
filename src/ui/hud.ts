@@ -50,7 +50,7 @@ export function createHud(
       crosshairEl.classList.toggle('is-hidden', paused);
     },
     updateHint: (heldId, kind) => {
-      const hint = heldId ? 'E Drop  ·  RMB Throw' : kind ? 'E Pick up ' + kind.replace('-', ' ') : '';
+      const hint = heldId ? 'E Drop  ·  RMB Throw' : kind === 'door' ? 'E Open / close door' : kind ? 'E Pick up ' + kind.replace('-', ' ') : '';
       if (crosshairEl.dataset.hint !== hint) crosshairEl.dataset.hint = hint;
     },
     toggleDebug: () => {

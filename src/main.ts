@@ -75,6 +75,9 @@ async function bootstrap(): Promise<void> {
 
     const input = createInputController({
       canvas,
+      onFlashlight: () => {
+        if (!paused) session.toggleFlashlight();
+      },
       onGrab: () => {
         if (!paused) session.getGrab().toggle(session.getPlayer().getState());
       },

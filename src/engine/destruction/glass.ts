@@ -22,24 +22,24 @@ export interface GlassContext {
 
 const BREAK_THRESHOLD = 10;
 
-export function bindGlass(ctx: GlassContext, pane: EntityRecord, onBreak?: () => void) {
+export function bindGlass(ctx: GlassContext, pane: EntityRecord, onBreak?: (impact: ImpactEvent) => void) {
   const collider = pane.physics!.colliders[0];
   const center = collider.translation();
   const half = collider.halfExtents()!;
   ctx.registry.registerCollider(collider.handle, pane.id, 'glass');
-  ctx.impacts.bind(pane, 'glass', {
-    threshold: BREAK_THRESHOLD,
-    apply: impact => {
-      ctx.registry.unregisterCollider(collider.handle);
-      ctx.world.removeCollider(collider, true);
-      pane.physics!.colliders.length = 0;
-      if (pane.render) pane.render.object.visible = false;
-      pane.damageState = 'broken';
-      const shardCount = fracture(ctx, pane.id, center, half);
-      onBreak?.();
-      ctx.events.push({ type: 'glass-break', impact, shardCount });
-    },
-  });
+  const breakPane = (impact: ImpactEvent) => {
+    if (pane.damageState === 'broken' || !collider.isValid()) return;
+    ctx.registry.unregisterCollider(collider.handle);
+    ctx.world.removeCollider(collider, true);
+    pane.physics!.colliders.length = 0;
+    if (pane.render) pane.render.object.visible = false;
+    pane.damageState = 'broken';
+    const shardCount = fracture(ctx, pane.id, center, half);
+    onBreak?.(impact);
+    ctx.events.push({ type: 'glass-break', impact, shardCount });
+  };
+  ctx.impacts.bind(pane, 'glass', { threshold: BREAK_THRESHOLD, apply: breakPane });
+  return breakPane;
 }
 
 // Two matching triangular prisms per cell. The pane ID seeds the diagonal

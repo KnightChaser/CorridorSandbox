@@ -169,7 +169,18 @@ export function spawnTrashBin(ctx: PropSpawnContext, id: string, position: Vec3)
     const rimMesh = new THREE.Mesh(rimGeo, rimMat);
     rimMesh.rotation.x = Math.PI / 2;
     rimMesh.position.set(0, 0.64, 0);
-    group.add(binMesh, rimMesh);
+    const paper = new THREE.Group();
+    paper.name = 'contents';
+    const scrap = new THREE.DodecahedronGeometry(0.045);
+    const kraft = new THREE.MeshStandardMaterial({ color: 0xd7c5aa });
+    geos.push(scrap);
+    mats.push(kraft);
+    for (let i = 0; i < 6; i++) {
+      const piece = new THREE.Mesh(scrap, kraft);
+      piece.position.set((i % 2 - 0.5) * 0.12, 0.65, (Math.floor(i / 2) - 1) * 0.11);
+      paper.add(piece);
+    }
+    group.add(binMesh, rimMesh, paper);
   }
 
   registry.register({
@@ -235,10 +246,14 @@ export function spawnPictureFrame(
   variant: number,
 ): void {
   const { rapier, world, scene, registry } = ctx;
+  const body = world.createRigidBody(
+    rapier.RigidBodyDesc.fixed().setTranslation(position.x, position.y, position.z),
+  );
   const frameCol = world.createCollider(
-    rapier.ColliderDesc.cuboid(0.03, 0.42, 0.34)
-      .setTranslation(position.x, position.y, position.z)
+    rapier.ColliderDesc.cuboid(0.02, 0.42, 0.34)
+      .setMass(2)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+    body,
   );
 
   const group = new THREE.Group();
@@ -277,18 +292,26 @@ export function spawnPictureFrame(
     mobilityState: 'mounted',
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats, texs),
-    physics: { colliders: [frameCol] },
+    physics: { body, colliders: [frameCol] },
   });
 
-  // Independent glass cover entity
+  // The cover is an independent target in front of the backing.
+  const cover = new THREE.Group();
+  cover.position.set(position.x - 0.036, position.y, position.z);
+  const glassGeo = new THREE.BoxGeometry(0.016, 0.74, 0.58);
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xbee6fa, transparent: true, opacity: 0.18, roughness: 0.09,
+  });
+  cover.add(new THREE.Mesh(glassGeo, glassMat));
   const glassCol = world.createCollider(
     rapier.ColliderDesc.cuboid(0.008, 0.37, 0.29)
-      .setTranslation(position.x - 0.026, position.y, position.z)
+      .setTranslation(position.x - 0.036, position.y, position.z)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
   );
   registry.register({
     id: `${id}:glass`,
     kind: 'frame-glass',
+    render: addMeshGroup(scene, cover, [glassGeo], [glassMat]),
     damageState: 'intact',
     mobilityState: 'mounted',
     parentId: id,
@@ -299,11 +322,15 @@ export function spawnPictureFrame(
 
 export function spawnWallClock(ctx: PropSpawnContext, id: string, position: Vec3): void {
   const { rapier, world, scene, registry } = ctx;
+  const body = world.createRigidBody(
+    rapier.RigidBodyDesc.fixed().setTranslation(position.x, position.y, position.z),
+  );
   const col = world.createCollider(
     rapier.ColliderDesc.cylinder(0.04, 0.24)
-      .setTranslation(position.x, position.y, position.z)
+      .setMass(1.4)
       .setRotation({ x: 0, y: 0, z: Math.sin(Math.PI / 4), w: Math.cos(Math.PI / 4) })
       .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+    body,
   );
 
   const group = new THREE.Group();
@@ -327,7 +354,7 @@ export function spawnWallClock(ctx: PropSpawnContext, id: string, position: Vec3
 
     const bezelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 24);
     const faceGeo = new THREE.CircleGeometry(0.21, 24);
-    const handGeo = new THREE.BoxGeometry(0.01, 0.14, 0.015);
+    const handGeo = new THREE.BoxGeometry().translate(0, 0.5, 0);
     geos.push(bezelGeo, faceGeo, handGeo);
 
     const bezel = new THREE.Mesh(bezelGeo, bezelMat);
@@ -337,9 +364,16 @@ export function spawnWallClock(ctx: PropSpawnContext, id: string, position: Vec3
     face.rotation.y = -Math.PI / 2;
     face.position.set(-0.032, 0, 0);
 
-    const hand = new THREE.Mesh(handGeo, handMat);
-    hand.position.set(-0.038, 0.04, 0);
-    group.add(bezel, face, hand);
+    const red = new THREE.MeshStandardMaterial({ color: 0xcb3026 });
+    mats.push(red);
+    group.add(bezel, face);
+    [0.102, 0.15, 0.19].forEach((length, i) => {
+      const hand = new THREE.Mesh(handGeo, i === 2 ? red : handMat);
+      hand.name = ['hour', 'minute', 'second'][i];
+      hand.position.x = -0.037 - i * 0.005;
+      hand.scale.set(0.004, length, [0.016, 0.01, 0.005][i]);
+      group.add(hand);
+    });
   }
 
   registry.register({
@@ -349,16 +383,20 @@ export function spawnWallClock(ctx: PropSpawnContext, id: string, position: Vec3
     mobilityState: 'mounted',
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats, texs),
-    physics: { colliders: [col] },
+    physics: { body, colliders: [col] },
   });
 }
 
 export function spawnTv(ctx: PropSpawnContext, id: string, position: Vec3): void {
   const { rapier, world, scene, registry } = ctx;
+  const body = world.createRigidBody(
+    rapier.RigidBodyDesc.fixed().setTranslation(position.x, position.y, position.z),
+  );
   const col = world.createCollider(
     rapier.ColliderDesc.cuboid(0.06, 0.42, 0.72)
-      .setTranslation(position.x, position.y, position.z)
+      .setMass(9)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+    body,
   );
 
   const group = new THREE.Group();
@@ -390,6 +428,15 @@ export function spawnTv(ctx: PropSpawnContext, id: string, position: Vec3): void
     const screen = new THREE.Mesh(screenGeo, screenMat);
     screen.rotation.y = -Math.PI / 2;
     screen.position.set(-0.042, 0, 0);
+    screen.name = 'screen';
+    const pulseGeo = new THREE.PlaneGeometry(0.14, 0.013);
+    const pulseMat = new THREE.MeshBasicMaterial({ color: 0x47e2e8 });
+    geos.push(pulseGeo);
+    mats.push(pulseMat);
+    const pulse = new THREE.Mesh(pulseGeo, pulseMat);
+    pulse.name = 'signal';
+    pulse.position.set(0, -0.24, 0.002);
+    screen.add(pulse);
     group.add(casing, screen);
   }
 
@@ -400,16 +447,18 @@ export function spawnTv(ctx: PropSpawnContext, id: string, position: Vec3): void
     mobilityState: 'mounted',
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats, texs),
-    physics: { colliders: [col] },
+    physics: { body, colliders: [col] },
   });
 }
 
 export function spawnDoor(ctx: PropSpawnContext, id: string, position: Vec3): void {
   const { rapier, world, scene, registry } = ctx;
+  const body = world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased()
+    .setTranslation(position.x, position.y, position.z));
   const col = world.createCollider(
-    rapier.ColliderDesc.cuboid(0.58, 1.12, 0.04)
-      .setTranslation(position.x, position.y + 1.12, position.z)
-      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
+    rapier.ColliderDesc.cuboid(0.58, 1.11, 0.04)
+      .setTranslation(0, 1.13, 0)
+      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)), body,
   );
 
   const group = new THREE.Group();
@@ -423,17 +472,17 @@ export function spawnDoor(ctx: PropSpawnContext, id: string, position: Vec3): vo
     const handleMat = new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.3, metalness: 0.85 });
     mats.push(doorMat, handleMat);
 
-    const leafGeo = new THREE.BoxGeometry(1.16, 2.24, 0.07);
-    const handleGeo = new THREE.BoxGeometry(0.14, 0.03, 0.14);
+    const leafGeo = new THREE.BoxGeometry(1.16, 2.22, 0.07);
+    const handleGeo = new THREE.BoxGeometry(0.14, 0.03, 0.008);
     geos.push(leafGeo, handleGeo);
 
     const leaf = new THREE.Mesh(leafGeo, doorMat);
-    leaf.position.set(0, 1.12, 0);
+    leaf.position.set(0, 1.13, 0);
     leaf.castShadow = true;
     leaf.receiveShadow = true;
 
     const handle = new THREE.Mesh(handleGeo, handleMat);
-    handle.position.set(0.45, 1.02, 0.05);
+    handle.position.set(0.45, 1.02, 0.036);
     group.add(leaf, handle);
   }
 
@@ -444,7 +493,7 @@ export function spawnDoor(ctx: PropSpawnContext, id: string, position: Vec3): vo
     mobilityState: 'fixed',
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats),
-    physics: { colliders: [col] },
+    physics: { body, colliders: [col] },
   });
 }
 

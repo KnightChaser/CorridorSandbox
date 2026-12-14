@@ -1,3 +1,4 @@
+import { createSpecialProps } from '../../entities/specialProps';
 import type { GlassBreakEvent, GlassContext } from '../destruction/glass';
 import { createImpacts, type ImpactEvent } from '../physics/impacts';
 import { createImpactMarks } from '../rendering/impactMarks';
@@ -29,6 +30,7 @@ export interface WorldSession {
   getWorld: () => RAPIER.World;
   getRegistry: () => EntityRegistry;
   getMutationQueue: () => MutationQueue;
+  toggleFlashlight: () => void;
   getGlassEvents: () => readonly GlassBreakEvent[];
   getImpacts: () => readonly ImpactEvent[];
   getGrab: () => ReturnType<typeof createGrabController>;
@@ -119,6 +121,8 @@ export function createWorldSession(
   let registry: EntityRegistry;
   let mutationQueue: MutationQueue;
   let corridorHandle: CorridorGrayboxHandle | null = null;
+  let special: ReturnType<typeof createSpecialProps>;
+  let flashlight: THREE.SpotLight;
   let glassEvents: GlassBreakEvent[];
   let impacts: ReturnType<typeof createImpacts>;
   let marks: ReturnType<typeof createImpactMarks>;
@@ -197,6 +201,11 @@ export function createWorldSession(
         physics: { colliders: [lightCol] },
       });
     }
+    special = createSpecialProps(propCtx, corridorHandle?.lighting);
+    flashlight = new THREE.SpotLight(0xfff4dd, 32, 14, 0.43, 0.55, 2);
+    flashlight.name = 'flashlight';
+    flashlight.visible = false;
+    scene?.add(flashlight, flashlight.target);
   };
 
   function spawnPropFromDescriptor(ctx: GlassContext, prop: PropDescriptor): void {
@@ -238,10 +247,13 @@ export function createWorldSession(
     if (!scene) {
       return;
     }
+    const { eyePosition, yaw, pitch } = player.getState();
+    flashlight.position.copy(eyePosition);
+    flashlight.target.position.set(0, 0, -1).applyEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')).add(eyePosition);
     for (const entity of registry.getAll()) {
       const body = entity.physics?.body;
       const obj = entity.render?.object;
-      if (body && obj && body.isDynamic()) {
+      if (body && obj && !body.isFixed()) {
         const t = body.translation();
         const r = body.rotation();
         obj.position.set(t.x, t.y, t.z);
@@ -253,6 +265,8 @@ export function createWorldSession(
   const teardownRuntime = (): void => {
     grab.release();
     mutationQueue.clear();
+    scene?.remove(flashlight, flashlight.target);
+    flashlight.dispose();
     impacts.dispose();
     marks.dispose();
     player.dispose();
@@ -269,14 +283,17 @@ export function createWorldSession(
     getRegistry: () => registry,
     getMutationQueue: () => mutationQueue,
     getGrab: () => grab,
+    toggleFlashlight: () => { flashlight.visible = !flashlight.visible; },
     getGlassEvents: () => glassEvents,
     getImpacts: () => impacts.history(),
     getPlayer: () => player,
     step: (dt: number, input: PlayerInputState) => {
       player.step(dt, input);
       grab.step(player.getState(), dt);
+      special.beforeStep(dt);
       impacts.step();
       mutationQueue.flush();
+      special.afterStep(dt);
       syncRender();
     },
     reset: () => {
