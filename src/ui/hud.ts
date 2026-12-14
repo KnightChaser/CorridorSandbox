@@ -3,6 +3,11 @@ import type { RegistryStats } from '../engine/entities/types';
 import type { PlayerState } from '../engine/physics/playerController';
 
 export interface DebugHudSnapshot {
+  stepMs: number;
+  errors: number;
+  calls: number;
+  triangles: number;
+  broken: number;
   markCount: number;
   glassBreaks: number;
   impacts: readonly ImpactEvent[];
@@ -89,6 +94,8 @@ export function createHud(
         `Pos: (${position.x.toFixed(2)}, ${position.y.toFixed(2)}, ${position.z.toFixed(2)})`,
         `Grounded: ${grounded ? 'yes' : 'no'} | Crouch: ${crouching ? 'yes' : 'no'}`,
         `Entities: ${entityCount} | DynBodies: ${dynamicBodyCount} (sleep: ${sleepingBodyCount}) | Colliders: ${colliderCount}`,
+        `Step: ${snapshot.stepMs.toFixed(2)} ms | Awake: ${dynamicBodyCount - sleepingBodyCount} | Fixed: ${snapshot.stats.fixedBodyCount}`,
+        `Calls: ${snapshot.calls} | Triangles: ${snapshot.triangles} | Errors: ${snapshot.errors} | Broken: ${snapshot.broken}`,
         `Marks: ${snapshot.markCount} | Broken panes: ${snapshot.glassBreaks}`,
         `Held: ${snapshot.heldId ?? '-'} | Equipped: ${snapshot.equippedId ?? '-'}`,
         `Dropped steps: ${snapshot.droppedSteps} | Paused: ${snapshot.paused ? 'yes' : 'no'}`,

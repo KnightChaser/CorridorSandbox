@@ -24,6 +24,14 @@
             <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.35"></label>
             <label><input id="mute" type="checkbox"> Mute</label>
           </p>
+          <p>
+            <label>Quality <select id="quality">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select></label>
+            <label>Look speed <input id="sensitivity" type="range" min="0.25" max="2" step="0.05" value="1"></label>
+          </p>
           <div class="pause-card__actions">
             <button id="resume-button" class="pause-card__button" type="button">Click to Play</button>
             <button id="reset-button" class="pause-card__button pause-card__button--secondary" type="button">Reset Scene</button>

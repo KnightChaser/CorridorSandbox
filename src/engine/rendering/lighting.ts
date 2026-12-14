@@ -20,6 +20,7 @@ export interface LightFixtureHandle {
 export interface CorridorLightingHandle {
   group: THREE.Group;
   fixtures: LightFixtureHandle[];
+  setQuality: (preset: QualityPreset) => void;
   dispose: () => void;
 }
 
@@ -43,7 +44,6 @@ export function buildCorridorLighting(
   const hemiLight = new THREE.HemisphereLight(0xd6e0ec, 0x20252d, 0.2);
   group.add(hemiLight);
 
-  const qualityCfg = QUALITY_SETTINGS[quality];
   const housingGeo = new THREE.BoxGeometry(0.42, 0.06, 1.35);
   const tubeGeo = new THREE.CylinderGeometry(0.019, 0.019, 1.16, 20).rotateX(Math.PI / 2);
   const metalCap = new THREE.CylinderGeometry(0.021, 0.021, 0.026, 20).rotateX(Math.PI / 2);
@@ -59,7 +59,22 @@ export function buildCorridorLighting(
 
   const fixtures: LightFixtureHandle[] = [];
   const materialsToDispose: THREE.Material[] = [housingMat, ceramic, reflector, socket];
-  let shadowLightsUsed = 0;
+  const setQuality = (preset: QualityPreset) => {
+    const config = QUALITY_SETTINGS[preset];
+    let used = 0;
+    for (const { light } of fixtures) {
+      const zone = CORRIDOR_LIGHT_ZONES.find(zone => zone.id + '-point' === light.name);
+      const enabled = light.intensity > 0 && !!zone?.castShadow && config.shadowsEnabled && used < config.maxShadowLights;
+      if (enabled) used++;
+      if (light.shadow.map && (!enabled || light.shadow.mapSize.x !== config.shadowMapSize)) {
+        light.shadow.map.dispose();
+        light.shadow.map = null;
+      }
+      light.castShadow = enabled;
+      light.shadow.mapSize.setScalar(config.shadowMapSize);
+      light.shadow.bias = -0.0015;
+    }
+  };
 
   for (const zone of CORRIDOR_LIGHT_ZONES) {
     const diffuserMat = new THREE.MeshStandardMaterial({
@@ -104,16 +119,6 @@ export function buildCorridorLighting(
     light.name = `${zone.id}-point`;
     light.position.set(zone.position.x, zone.position.y - 0.14, zone.position.z);
 
-    if (
-      qualityCfg.shadowsEnabled &&
-      zone.castShadow &&
-      shadowLightsUsed < qualityCfg.maxShadowLights
-    ) {
-      light.castShadow = true;
-      light.shadow.mapSize.set(qualityCfg.shadowMapSize, qualityCfg.shadowMapSize);
-      light.shadow.bias = -0.0015;
-      shadowLightsUsed += 1;
-    }
 
     group.add(housingMesh, diffuserMesh, light);
     fixtures.push({
@@ -124,13 +129,16 @@ export function buildCorridorLighting(
     });
   }
 
+  setQuality(quality);
   scene.add(group);
 
   return {
     group,
     fixtures,
+    setQuality,
     dispose: () => {
       scene.remove(group);
+      for (const { light } of fixtures) light.dispose();
       housingGeo.dispose();
       tubeGeo.dispose();
       metalCap.dispose();

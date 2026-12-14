@@ -1,4 +1,5 @@
 import './style.css';
+import { QUALITY_SETTINGS, type QualityPreset } from './engine/rendering/quality';
 import { createAudio } from './engine/audio/sound';
 import { initRapier } from './engine/physics/rapier';
 import { createFixedStepRunner } from './engine/physics/fixedStep';
@@ -46,6 +47,18 @@ async function bootstrap(): Promise<void> {
     volume.oninput = mute.onchange = updateVolume;
     updateVolume();
     const session = createWorldSession(rapier, rendererHandle.scene, CORRIDOR_WORLD_DESCRIPTOR, audio.play);
+    const { renderer } = rendererHandle;
+    const quality = document.querySelector<HTMLSelectElement>('#quality')!;
+    const sensitivity = document.querySelector<HTMLInputElement>('#sensitivity')!;
+    const applyQuality = () => {
+      const preset = quality.value as QualityPreset;
+      const config = QUALITY_SETTINGS[preset];
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.maxPixelRatio));
+      renderer.shadowMap.enabled = config.shadowsEnabled;
+      session.getLighting()?.setQuality(preset);
+    };
+    quality.onchange = applyQuality;
+    applyQuality();
     const colliderDebug = createColliderDebugView(rendererHandle.scene);
     const fixedStep = createFixedStepRunner(
       CORRIDOR_WORLD_DESCRIPTOR.simulation.fixedStepSeconds,
@@ -76,6 +89,7 @@ async function bootstrap(): Promise<void> {
       () => { audio.unlock(); input.requestLock(); },
       () => {
         session.reset();
+        applyQuality();
         fixedStep.reset();
         syncCamera();
       },
@@ -102,7 +116,7 @@ async function bootstrap(): Promise<void> {
       onThrow: () => {
         if (!paused) session.getGrab().release(session.getPlayer().getState());
       },
-      onLookDelta: (dx, dy) => session.getPlayer().applyLookDelta(dx, dy),
+      onLookDelta: (dx, dy) => session.getPlayer().applyLookDelta(dx, dy, sensitivity.valueAsNumber * 0.0022),
       onToggleDebugHud: () => hud.toggleDebug(),
       onToggleColliderDebug: () => colliderDebug.toggle(),
       onPauseChange: (nextPaused) => {
@@ -121,6 +135,15 @@ async function bootstrap(): Promise<void> {
     let disposed = false;
     let lastTimeMs = performance.now();
     let smoothedFrameMs = 16.7;
+    let stepMs = 0;
+    let errors = 0;
+    const recordError = () => { errors++; };
+    window.addEventListener('error', recordError);
+    window.addEventListener('unhandledrejection', recordError);
+    const debug = import.meta.env.DEV && new URLSearchParams(location.search).has('stress')
+      ? { session, renderer, fixedStep, recording: false, frames: [] as number[], steps: [] as number[] }
+      : undefined;
+    if (debug) Object.assign(window, { __sandboxDebug: debug });
 
     const frame = (nowMs: number): void => {
       if (disposed) {
@@ -134,8 +157,12 @@ async function bootstrap(): Promise<void> {
 
       if (!paused) {
         fixedStep.advance(rawDt, (dt) => {
+          const start = performance.now();
           session.step(dt, input.getInputState());
+          stepMs = performance.now() - start;
+          if (debug?.recording) debug.steps.push(stepMs);
         });
+        if (debug?.recording) debug.frames.push(frameMs);
         syncCamera();
       }
 
@@ -146,6 +173,8 @@ async function bootstrap(): Promise<void> {
       hud.updateHint(grab.heldId(), grab.equippedId(), grab.dropBlocked(),
         paused ? undefined : grab.target(session.getPlayer().getState())?.kind);
       hud.updateDebug({
+        stepMs, errors, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+        broken: hud.isDebugVisible() ? session.getRegistry().getAll().filter(e => e.damageState === 'broken').length : 0,
         heldId: grab.heldId(),
         equippedId: grab.equippedId(),
         markCount: session.getMarkCount(),
@@ -172,6 +201,9 @@ async function bootstrap(): Promise<void> {
       disposed = true;
       window.cancelAnimationFrame(rafId);
       input.dispose();
+      quality.onchange = null;
+      window.removeEventListener('error', recordError);
+      window.removeEventListener('unhandledrejection', recordError);
       volume.oninput = mute.onchange = null;
       audio.dispose();
       hud.dispose();

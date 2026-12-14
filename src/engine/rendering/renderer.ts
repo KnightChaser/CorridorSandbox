@@ -27,6 +27,7 @@ export function createRenderer(
     antialias: true,
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityCfg.maxPixelRatio));
+  renderer.info.autoReset = false;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
@@ -58,6 +59,7 @@ export function createRenderer(
     scene,
     camera,
     render: (overlay) => {
+      renderer.info.reset();
       renderer.render(scene, camera);
       if (!overlay) return;
       overlay.userData.aspect = camera.aspect;
