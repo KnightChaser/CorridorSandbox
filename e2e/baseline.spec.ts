@@ -37,6 +37,7 @@ test('record comparable corridor baselines', async ({ page, browser }, info) => 
   const captureMs = software && !process.env.FULL_BASELINE ? 6000 : 30000;
   await page.locator('#resume-button').click();
   await expect(page.locator('#crosshair')).toBeVisible();
+  console.log('Renderer', environment.device, 'capture ms per case', captureMs);
   const scenarios = [];
   for (const name of ['stationary', 'walk', 'burst', 'natural', 'forced']) {
     const report = await page.evaluate(async ({ name, captureMs }) => {
@@ -72,6 +73,7 @@ test('record comparable corridor baselines', async ({ page, browser }, info) => 
       const z = () => session.getPlayer().getState().position.z;
       let minZ = z(), maxZ = minZ, minAwake = Infinity, maxAwake = 0;
       do {
+        if (!document.pointerLockElement) throw new Error('Lost pointer lock during ' + name);
         wake();
         await next();
         const awake = items.reduce((n, e) => n + Number(!e.physics!.body!.isSleeping()), 0);
@@ -97,6 +99,7 @@ test('record comparable corridor baselines', async ({ page, browser }, info) => 
         stock: items.filter(e => e.kind === 'vending-item').length,
         retained: items.every(e => registry.get(e.id) === e && e.physics!.body!.isValid()) };
     }, { name, captureMs });
+    console.log(name, report.metrics.frame.n, 'frames', report.metrics.step.n, 'steps');
     scenarios.push(report);
   }
   await page.evaluate(() => document.exitPointerLock());
