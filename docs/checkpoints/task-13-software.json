@@ -1,0 +1,594 @@
+{
+  "revision": "87bd0cb1385eaf4ec5b7e239f28716c3feff9d10",
+  "browser": "160.0.8195.19",
+  "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "buffer": [
+    1920,
+    1080
+  ],
+  "quality": "medium",
+  "baseline": {
+    "entityCount": 78,
+    "fixedBodyCount": 32,
+    "dynamicBodyCount": 5,
+    "sleepingBodyCount": 0,
+    "colliderCount": 136
+  },
+  "software": true,
+  "captureMs": 6000,
+  "scenarios": [
+    {
+      "name": "stationary",
+      "durationMs": 6335.699999999255,
+      "warmMs": 5282.5,
+      "minZ": 9.999999046325684,
+      "maxZ": 9.999999046325684,
+      "minAwake": 0,
+      "maxAwake": 0,
+      "metrics": {
+        "frame": {
+          "n": 11,
+          "median": 583.2000000000007,
+          "p95": 583.2999999999993
+        },
+        "submit": {
+          "n": 11,
+          "median": 4.700000001117587,
+          "p95": 6.099999999627471
+        },
+        "hud": {
+          "n": 11,
+          "median": 0.09999999962747097,
+          "p95": 0.19999999925494194
+        },
+        "step": {
+          "n": 55,
+          "median": 0.2000000011175871,
+          "p95": 0.5
+        },
+        "world": {
+          "n": 55,
+          "median": 0.09999999962747097,
+          "p95": 0.2000000011175871
+        },
+        "contacts": {
+          "n": 55,
+          "median": 0,
+          "p95": 0.09999999962747097
+        },
+        "mutations": {
+          "n": 55,
+          "median": 0,
+          "p95": 0
+        },
+        "sync": {
+          "n": 55,
+          "median": 0,
+          "p95": 0.10000000149011612
+        },
+        "calls": {
+          "n": 11,
+          "median": 428,
+          "p95": 428
+        },
+        "triangles": {
+          "n": 11,
+          "median": 39650,
+          "p95": 39650
+        }
+      },
+      "dropped": 110,
+      "errors": 0,
+      "requests": 0,
+      "voices": 0,
+      "peak": 0,
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 5,
+        "colliderCount": 136
+      },
+      "bodies": 40,
+      "colliders": 137,
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "panes": 0,
+      "loose": 0,
+      "stock": 0,
+      "retained": true
+    },
+    {
+      "name": "walk",
+      "durationMs": 6276.299999998882,
+      "warmMs": 5199.300000000745,
+      "minZ": 6.220003604888916,
+      "maxZ": 9.999999046325684,
+      "minAwake": 0,
+      "maxAwake": 0,
+      "metrics": {
+        "frame": {
+          "n": 11,
+          "median": 566.5999999999985,
+          "p95": 616.6000000000058
+        },
+        "submit": {
+          "n": 11,
+          "median": 3.600000001490116,
+          "p95": 4.5
+        },
+        "hud": {
+          "n": 11,
+          "median": 0.09999999962747097,
+          "p95": 0.19999999925494194
+        },
+        "step": {
+          "n": 55,
+          "median": 0.2000000011175871,
+          "p95": 0.7999999988824129
+        },
+        "world": {
+          "n": 55,
+          "median": 0.09999999962747097,
+          "p95": 0.2000000011175871
+        },
+        "contacts": {
+          "n": 55,
+          "median": 0,
+          "p95": 0.09999999962747097
+        },
+        "mutations": {
+          "n": 55,
+          "median": 0,
+          "p95": 0
+        },
+        "sync": {
+          "n": 55,
+          "median": 0,
+          "p95": 0.10000000149011612
+        },
+        "calls": {
+          "n": 11,
+          "median": 414,
+          "p95": 428
+        },
+        "triangles": {
+          "n": 11,
+          "median": 39276,
+          "p95": 39650
+        }
+      },
+      "dropped": 110,
+      "errors": 0,
+      "requests": 4,
+      "voices": 4,
+      "peak": 1,
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 5,
+        "colliderCount": 136
+      },
+      "bodies": 40,
+      "colliders": 137,
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "panes": 0,
+      "loose": 0,
+      "stock": 0,
+      "retained": true
+    },
+    {
+      "name": "burst",
+      "durationMs": 7517.199999999255,
+      "burstMs": 37.899999998509884,
+      "warmMs": 5522.200000001118,
+      "minZ": 9.999999046325684,
+      "maxZ": 10.00126838684082,
+      "minAwake": 316,
+      "maxAwake": 316,
+      "metrics": {
+        "frame": {
+          "n": 10,
+          "median": 649.9000000000015,
+          "p95": 1716.5
+        },
+        "submit": {
+          "n": 10,
+          "median": 4.099999999627471,
+          "p95": 512.7000000011176
+        },
+        "hud": {
+          "n": 10,
+          "median": 0.09999999962747097,
+          "p95": 0.2000000011175871
+        },
+        "step": {
+          "n": 50,
+          "median": 9.799999998882413,
+          "p95": 23.90000000037253
+        },
+        "world": {
+          "n": 50,
+          "median": 9.099999999627471,
+          "p95": 16.200000001117587
+        },
+        "contacts": {
+          "n": 50,
+          "median": 0.09999999962747097,
+          "p95": 0.40000000037252903
+        },
+        "mutations": {
+          "n": 50,
+          "median": 0,
+          "p95": 0
+        },
+        "sync": {
+          "n": 50,
+          "median": 0.30000000074505806,
+          "p95": 0.5
+        },
+        "calls": {
+          "n": 10,
+          "median": 609,
+          "p95": 611
+        },
+        "triangles": {
+          "n": 10,
+          "median": 26944,
+          "p95": 27098
+        }
+      },
+      "dropped": 100,
+      "errors": 0,
+      "requests": 45,
+      "voices": 26,
+      "peak": 12,
+      "stats": {
+        "entityCount": 370,
+        "fixedBodyCount": 2,
+        "dynamicBodyCount": 327,
+        "sleepingBodyCount": 2,
+        "colliderCount": 421
+      },
+      "bodies": 332,
+      "colliders": 422,
+      "memory": {
+        "geometries": 170,
+        "textures": 32
+      },
+      "panes": 7,
+      "loose": 316,
+      "stock": 24,
+      "retained": true
+    },
+    {
+      "name": "natural",
+      "durationMs": 6476.300000000745,
+      "warmMs": 5048,
+      "minZ": 10.001269340515137,
+      "maxZ": 10.001269340515137,
+      "minAwake": 4,
+      "maxAwake": 16,
+      "metrics": {
+        "frame": {
+          "n": 11,
+          "median": 583.3000000000029,
+          "p95": 633.4000000000015
+        },
+        "submit": {
+          "n": 11,
+          "median": 4,
+          "p95": 5.099999999627471
+        },
+        "hud": {
+          "n": 11,
+          "median": 0.10000000149011612,
+          "p95": 0.2000000011175871
+        },
+        "step": {
+          "n": 55,
+          "median": 0.8999999985098839,
+          "p95": 1.200000001117587
+        },
+        "world": {
+          "n": 55,
+          "median": 0.5,
+          "p95": 0.8000000007450581
+        },
+        "contacts": {
+          "n": 55,
+          "median": 0,
+          "p95": 0.09999999962747097
+        },
+        "mutations": {
+          "n": 55,
+          "median": 0,
+          "p95": 0
+        },
+        "sync": {
+          "n": 55,
+          "median": 0.2000000011175871,
+          "p95": 0.40000000037252903
+        },
+        "calls": {
+          "n": 11,
+          "median": 595,
+          "p95": 595
+        },
+        "triangles": {
+          "n": 11,
+          "median": 26842,
+          "p95": 26842
+        }
+      },
+      "dropped": 110,
+      "errors": 0,
+      "requests": 0,
+      "voices": 0,
+      "peak": 0,
+      "stats": {
+        "entityCount": 370,
+        "fixedBodyCount": 2,
+        "dynamicBodyCount": 327,
+        "sleepingBodyCount": 310,
+        "colliderCount": 421
+      },
+      "bodies": 332,
+      "colliders": 422,
+      "memory": {
+        "geometries": 170,
+        "textures": 32
+      },
+      "panes": 7,
+      "loose": 316,
+      "stock": 24,
+      "retained": true
+    },
+    {
+      "name": "forced",
+      "durationMs": 6532.0999999996275,
+      "warmMs": 5400.700000001118,
+      "minZ": 10.001269340515137,
+      "maxZ": 10.001269340515137,
+      "minAwake": 98,
+      "maxAwake": 121,
+      "metrics": {
+        "frame": {
+          "n": 11,
+          "median": 600,
+          "p95": 616.7000000000116
+        },
+        "submit": {
+          "n": 11,
+          "median": 3.400000000372529,
+          "p95": 4.199999999254942
+        },
+        "hud": {
+          "n": 11,
+          "median": 0.09999999962747097,
+          "p95": 0.2000000011175871
+        },
+        "step": {
+          "n": 55,
+          "median": 3,
+          "p95": 3.700000001117587
+        },
+        "world": {
+          "n": 55,
+          "median": 2.599999999627471,
+          "p95": 3.199999999254942
+        },
+        "contacts": {
+          "n": 55,
+          "median": 0,
+          "p95": 0.09999999962747097
+        },
+        "mutations": {
+          "n": 55,
+          "median": 0,
+          "p95": 0
+        },
+        "sync": {
+          "n": 55,
+          "median": 0.2999999988824129,
+          "p95": 0.5
+        },
+        "calls": {
+          "n": 11,
+          "median": 595,
+          "p95": 595
+        },
+        "triangles": {
+          "n": 11,
+          "median": 26842,
+          "p95": 26842
+        }
+      },
+      "dropped": 110,
+      "errors": 0,
+      "requests": 0,
+      "voices": 0,
+      "peak": 0,
+      "stats": {
+        "entityCount": 370,
+        "fixedBodyCount": 2,
+        "dynamicBodyCount": 327,
+        "sleepingBodyCount": 204,
+        "colliderCount": 421
+      },
+      "bodies": 332,
+      "colliders": 422,
+      "memory": {
+        "geometries": 170,
+        "textures": 32
+      },
+      "panes": 7,
+      "loose": 316,
+      "stock": 24,
+      "retained": true
+    }
+  ],
+  "resets": [
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    },
+    {
+      "stats": {
+        "entityCount": 78,
+        "fixedBodyCount": 32,
+        "dynamicBodyCount": 5,
+        "sleepingBodyCount": 0,
+        "colliderCount": 136
+      },
+      "memory": {
+        "geometries": 145,
+        "textures": 32
+      },
+      "bodies": 40,
+      "colliders": 137
+    }
+  ],
+  "errors": []
+}
