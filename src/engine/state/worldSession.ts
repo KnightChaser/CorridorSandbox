@@ -1,3 +1,4 @@
+import type { Samples } from '../diagnostics/samples';
 import { createSoundRouter, type Play } from '../audio/routing';
 import { spawnToolRack } from '../../entities/tools';
 import { createSpecialProps } from '../../entities/specialProps';
@@ -40,7 +41,7 @@ export interface WorldSession {
   getImpacts: () => readonly ImpactEvent[];
   getGrab: () => ReturnType<typeof createGrabController>;
   getPlayer: () => PlayerController;
-  step: (dt: number, input: PlayerInputState) => void;
+  step: (dt: number, input: PlayerInputState, samples?: Samples) => void;
   reset: () => void;
   dispose: () => void;
 }
@@ -307,16 +308,20 @@ export function createWorldSession(
     getMarkCount: () => marks.count(),
     getImpacts: () => impacts.history(),
     getPlayer: () => player,
-    step: (dt: number, input: PlayerInputState) => {
+    step: (dt: number, input: PlayerInputState, samples?: Samples) => {
       player.step(dt, input);
       grab.step(player.getState(), dt);
       cabinets.forEach(update => update(dt));
       special.beforeStep(dt);
-      impacts.step();
+      impacts.step(samples);
+      const mutationStart = samples ? performance.now() : 0;
       mutationQueue.flush();
+      if (samples) samples.mutations.push(performance.now() - mutationStart);
       special.afterStep(dt);
       sounds.walk(player.getState());
+      const syncStart = samples ? performance.now() : 0;
       syncRender();
+      if (samples) samples.sync.push(performance.now() - syncStart);
     },
     reset: () => {
       teardownRuntime();

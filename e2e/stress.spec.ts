@@ -1,20 +1,5 @@
 import { test, expect } from '@playwright/test';
-import type { WebGLRenderer } from 'three';
-import type { WorldSession } from '../src/engine/state/worldSession';
-import type { FixedStepRunner } from '../src/engine/physics/fixedStep';
-
-declare global {
-  interface Window {
-    __sandboxDebug: {
-      session: WorldSession;
-      renderer: WebGLRenderer;
-      fixedStep: FixedStepRunner;
-      recording: boolean;
-      frames: number[];
-      steps: number[];
-    };
-  }
-}
+import { installFixture } from './corridorFixture';
 
 test('profile a damaged corridor and verify ten resets', async ({ page, browser }) => {
   test.setTimeout(180000);
@@ -31,33 +16,14 @@ test('profile a damaged corridor and verify ten resets', async ({ page, browser 
       return renderer.shadowMap.enabled && lamp ? lamp.light.shadow.mapSize.x : 0;
     })).toBe(size);
   }
-  const initial = await page.evaluate(() => {
-    const { session, renderer } = window.__sandboxDebug;
-    const gl = renderer.getContext();
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-    const registry = session.getRegistry();
-    const baseline = registry.getStats();
-    for (const entity of registry.getAll()) {
-      if (!['vending-housing', 'window-pane', 'picture-frame', 'tv', 'wall-clock',
-        'extinguisher', 'trash-bin', 'light-fixture'].includes(entity.kind)) continue;
-      const collider = entity.physics!.colliders[0];
-      session.debugImpact!({ sourceId: 'stress', targetId: entity.id,
-        component: registry.getByColliderHandle(collider.handle)?.componentId ?? entity.kind,
-        point: collider.translation(), normal: { x: 0, y: 1, z: 0 }, tick: 0, severity: 40 }, collider);
-    }
-    session.getMutationQueue().flush();
-    session.toggleFlashlight();
-    const loose = registry.getAll().filter(e => ['glass-shard', 'litter', 'vending-item',
-      'diffuser-fragment'].includes(e.kind) && e.physics?.body?.isDynamic()).map(e => e.id);
-    return { baseline, gpu, loose, stats: registry.getStats(), panes: session.getGlassEvents().length };
-  });
+  await page.evaluate(installFixture);
+  const initial = await page.evaluate(() => window.__sandboxDebug.damage());
   expect(initial.panes).toBe(7);
   expect(initial.loose.length).toBeGreaterThanOrEqual(250);
   await page.locator('#resume-button').click();
   await expect(page.locator('#crosshair')).toBeVisible();
   const result = await page.evaluate(async ids => {
-    const { session, renderer, fixedStep, frames, steps } = window.__sandboxDebug;
+    const { session, renderer, fixedStep, samples: { frame: frames, step: steps } } = window.__sandboxDebug;
     const registry = session.getRegistry();
     const bodies = ids.map(id => registry.get(id)!.physics!.body!);
     frames.length = steps.length = 0;

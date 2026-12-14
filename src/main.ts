@@ -1,4 +1,5 @@
 import './style.css';
+import { createSamples } from './engine/diagnostics/samples';
 import { QUALITY_SETTINGS, type QualityPreset } from './engine/rendering/quality';
 import { createAudio } from './engine/audio/sound';
 import { initRapier } from './engine/physics/rapier';
@@ -46,7 +47,13 @@ async function bootstrap(): Promise<void> {
     const updateVolume = () => audio.volume(mute.checked ? 0 : volume.valueAsNumber);
     volume.oninput = mute.onchange = updateVolume;
     updateVolume();
-    const session = createWorldSession(rapier, rendererHandle.scene, CORRIDOR_WORLD_DESCRIPTOR, audio.play);
+    const profiling = import.meta.env.DEV && new URLSearchParams(location.search).has('stress');
+    let requests = 0;
+    const play: typeof audio.play = profiling ? (...args) => {
+      requests++;
+      audio.play(...args);
+    } : audio.play;
+    const session = createWorldSession(rapier, rendererHandle.scene, CORRIDOR_WORLD_DESCRIPTOR, play);
     const { renderer } = rendererHandle;
     const quality = document.querySelector<HTMLSelectElement>('#quality')!;
     const sensitivity = document.querySelector<HTMLInputElement>('#sensitivity')!;
@@ -140,8 +147,9 @@ async function bootstrap(): Promise<void> {
     const recordError = () => { errors++; };
     window.addEventListener('error', recordError);
     window.addEventListener('unhandledrejection', recordError);
-    const debug = import.meta.env.DEV && new URLSearchParams(location.search).has('stress')
-      ? { session, renderer, fixedStep, recording: false, frames: [] as number[], steps: [] as number[] }
+    const debug = profiling
+      ? { session, renderer, fixedStep, recording: false, samples: createSamples(),
+          walk: false, audioRequests: () => requests, errors: () => errors }
       : undefined;
     if (debug) Object.assign(window, { __sandboxDebug: debug });
 
@@ -155,19 +163,27 @@ async function bootstrap(): Promise<void> {
       const frameMs = Math.max(0.1, rawDt * 1000);
       smoothedFrameMs = smoothedFrameMs * 0.9 + frameMs * 0.1;
 
+      const samples = debug?.recording && !paused ? debug.samples : undefined;
       if (!paused) {
         fixedStep.advance(rawDt, (dt) => {
           const start = performance.now();
-          session.step(dt, input.getInputState());
+          const controls = input.getInputState();
+          if (debug?.walk) {
+            controls.forward = debug.samples.step.length % 480 < 240;
+            controls.backward = !controls.forward;
+          }
+          session.step(dt, controls, samples);
           stepMs = performance.now() - start;
-          if (debug?.recording) debug.steps.push(stepMs);
+          samples?.step.push(stepMs);
         });
-        if (debug?.recording) debug.frames.push(frameMs);
+        samples?.frame.push(frameMs);
         syncCamera();
       }
 
       colliderDebug.update(session.getWorld());
+      const submitStart = samples ? performance.now() : 0;
       rendererHandle.render(session.getGrab().overlay());
+      const hudStart = samples ? performance.now() : 0;
 
       const grab = session.getGrab();
       hud.updateHint(grab.heldId(), grab.equippedId(), grab.dropBlocked(),
@@ -189,6 +205,12 @@ async function bootstrap(): Promise<void> {
         paused,
       });
 
+      if (samples) {
+        samples.hud.push(performance.now() - hudStart);
+        samples.submit.push(hudStart - submitStart);
+        samples.calls.push(renderer.info.render.calls);
+        samples.triangles.push(renderer.info.render.triangles);
+      }
       rafId = window.requestAnimationFrame(frame);
     };
 

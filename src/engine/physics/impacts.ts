@@ -1,3 +1,4 @@
+import type { Samples } from '../diagnostics/samples';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { EntityRegistry } from '../entities/registry';
 import type { EntityRecord } from '../entities/types';
@@ -58,11 +59,14 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
     });
   }
 
-  function step() {
+  function step(samples?: Samples) {
     tick++;
     for (const [key, entry] of cooldown) if (entry.until <= tick) cooldown.delete(key);
     const strongest = new Map<string, { event: ImpactEvent; collider: RAPIER.Collider }>();
+    const start = samples ? performance.now() : 0;
     world.step(queue);
+    const routedFrom = samples ? performance.now() : 0;
+    samples?.world.push(routedFrom - start);
     queue.drainContactForceEvents(contact => {
       // Rapier reports summed contact force magnitudes (N). One game point
       // approximates 1 N·s over the fixed step, not a material strength model.
@@ -112,6 +116,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
       const surface = collider.projectPoint(event.point, false);
       route(surface ? { ...event, point: surface.point } : event, collider);
     }
+    if (samples) samples.contacts.push(performance.now() - routedFrom);
   }
 
   function toolHit(source: EntityRecord, collider: RAPIER.Collider,
