@@ -13,18 +13,38 @@ export interface AudioDiagnostics {
 function synth(context: AudioContext, cue: Cue | 'hum') {
   const hum = cue === 'hum';
   const rush = cue === 'swing';
-  const duration = hum ? 1 : rush ? 0.29 : cue === 'click' ? 0.045 : 0.16;
-  const buffer = context.createBuffer(1, context.sampleRate * duration, context.sampleRate);
+  const glass = cue === 'glass';
+  const pop = cue === 'pop';
+  const failure = cue === 'failure';
+  const duration = hum ? 1 : rush ? 0.29 : glass ? 0.34 : pop ? 0.14 : failure ? 0.22 : cue === 'click' ? 0.045 : 0.16;
+  const buffer = context.createBuffer(1, Math.floor(context.sampleRate * duration), context.sampleRate);
   const data = buffer.getChannelData(0);
   let noise = 0;
   for (let i = 0; i < data.length; i++) {
     const t = i / context.sampleRate;
     const phase = 2 * Math.PI * t;
-    noise = noise * 0.86 + 0.14 * (2 * Math.random() - 1);
-    if (hum) data[i] = 0.035 * Math.sin(phase * 120) + 0.012 * Math.sin(phase * 180);
-    else if (rush) data[i] = noise * Math.sin(Math.PI * t / duration) ** 2;
-    else {
-      const hz = cue === 'failure' ? 1650 : cue === 'pop' ? 110 : 520;
+    const rawNoise = 2 * Math.random() - 1;
+    noise = noise * 0.86 + 0.14 * rawNoise;
+    if (hum) {
+      data[i] = 0.035 * Math.sin(phase * 120) + 0.012 * Math.sin(phase * 180);
+    } else if (rush) {
+      data[i] = noise * Math.sin(Math.PI * t / duration) ** 2;
+    } else if (glass) {
+      // Crisp brittle high-frequency shatter burst + sparkle
+      const burst = rawNoise * Math.exp(-12 * t / duration);
+      const shimmer = 0.35 * Math.sin(phase * 3400) + 0.25 * Math.sin(phase * 5100);
+      data[i] = (burst * 0.75 + shimmer * Math.exp(-16 * t / duration)) * 0.85;
+    } else if (pop) {
+      // Clean descending pulse (420 Hz -> 95 Hz) instead of metallic clank
+      const freq = 420 - (325 * t) / duration;
+      data[i] = 0.55 * Math.sin(2 * Math.PI * freq * t) * Math.exp(-9 * t / duration);
+    } else if (failure) {
+      // Electrical pop + brief high-frequency crackle
+      const popEnv = Math.exp(-18 * t / duration);
+      const crackle = rawNoise * Math.exp(-8 * t / duration) * 0.45;
+      data[i] = 0.5 * Math.sin(phase * 1450) * popEnv + crackle;
+    } else {
+      const hz = 520;
       data[i] = (noise + 0.23 * Math.sin(phase * hz)) * Math.exp(-7 * t / duration);
     }
   }
@@ -131,7 +151,7 @@ function mixer(context: AudioContext) {
     source.playbackRate.value = minPitch + Math.random() * (maxPitch - minPitch);
 
     const gain = context.createGain();
-    gain.gain.value = level;
+    gain.gain.value = cue === 'glass' ? Math.min(1.0, level * 1.45) : level;
     source.connect(gain);
 
     const targetBus = buses[spec.bus];
