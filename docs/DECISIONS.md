@@ -13,3 +13,7 @@
 - **Context**: Corridor dimensions, spawn pose, and fixed-step physics parameters must be shared consistently across rendering, physics, and tests.
 - **Decision**: Centralize `CORRIDOR_CONFIG` (25 m × 5 m × 3.5 m, right-handed Y-up, floor `y = 0`, walls `x = ±2.5`, ends `z = ±12.5`, spawn `(0, 0, 10)` facing `-Z`) and `SIMULATION_CONFIG` (`1/60` s fixed step, `maxSubsteps = 5`, gravity `(0, -9.81, 0)`) in `src/worlds/corridor/config.ts`.
 - **Consequences**: Single source of truth for world bounds and simulation constants.
+
+## ADR-003 — Anchored vending cabinet and test-only impact panel (2026-12-14)
+
+The user requested partial crushing and slight backward movement after heavy impacts, and questioned retaining the orange test board in play. The cabinet remains anchored. A hit of at least 24 game impact points buckles the cosmetic front rails and rotates the casing and shelf colliders together by 0.04 radians around the rear foot over 0.34 seconds. This uses about 8 cm of the available 10 cm behind the case. The casing cannot slide or topple freely. The 10-point glass threshold still allows a lighter break without a lean. The Task 06 panel remains available to its deterministic tests only.

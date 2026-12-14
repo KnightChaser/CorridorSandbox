@@ -15,3 +15,7 @@ All Task 03 corridor textures are generated deterministically at runtime via `TH
 | `ceiling-grid-roughness` | procedural | linear | 1.2 m | CC0-1.0 (original procedural) |
 | `metal-trim-albedo` | procedural | sRGB | 1.0 m | CC0-1.0 (original procedural) |
 | `metal-trim-roughness` | procedural | linear | 1.0 m | CC0-1.0 (original procedural) |
+
+## Prop details (2026-12-14)
+
+Original procedural assets for Corridor Sandbox, CC0-1.0. No downloads or redistribution restrictions. `src/entities/vendingDetails.ts` draws fictional drink wraps, shelf labels, cooling fan grilles, payment graphics and side panels using the sRGB canvas helper in `src/entities/canvasLabels.ts`. Bin profiles, paper, cup and fluorescent parts are generated in `src/entities/props.ts`, `src/entities/litter.ts` and `src/engine/rendering/lighting.ts`.

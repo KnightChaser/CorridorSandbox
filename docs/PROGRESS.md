@@ -4,13 +4,13 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T17:19:06+09:00
+- Last updated: 2026-12-14T17:38:12+09:00
 - Agent / model: Codex / GPT-6
-- Branch / HEAD before checkpoint commit: `main` / `e11b751`
+- Branch / HEAD before checkpoint commit: `main` / `96842a6`
 - Last accepted task: Task 07 — Glass and vending machine
-- Current authorized task: Task 08 — Special props and dynamic lights only
+- Current authorized task: Task 08 prop refinements only
 - Overall status: READY_FOR_REVIEW
-- Pending user review: Task 08 gameplay walkthrough
+- Pending user review: Revised props and Task 08 walkthrough
 - Recommended next task: Task 09 — Equippable sandbox tools after acceptance and authorization
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
@@ -42,10 +42,10 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | TypeScript, no diagnostics |
 | `npm.cmd test` | PASS | 28/28 in 11 files |
-| `npm.cmd run build` | PASS | Vite 590 ms, large chunk warning |
-| `npm.cmd run test:e2e` | PASS | Chromium 2/2 in 5.9 s including lighting comparison, terminal color warning |
+| `npm.cmd run build` | PASS | Vite 455 ms, large chunk warning |
+| `npm.cmd run test:e2e` | PASS | Chromium 3/3 in 8.6 s including prop and lighting comparisons, terminal color warning |
 | `git diff --cached --check` | PASS | Checked each commit |
-| Manual play | PENDING | Task 08 walkthrough below |
+| Manual play | PENDING | Revised props and Task 08 steps below |
 
 ## Open issues / decisions
 
@@ -53,6 +53,15 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 08 — Prop refinements (2026-12-14T17:38:12+09:00)
+
+- Codex / GPT-6, main, clean start e891f20. User requested richer bins, vending and fluorescent fixtures and questioned the test panel. READY_FOR_REVIEW. Task 09 untouched.
+- `efc440d` moved panel-01 from `src/worlds/corridor/descriptors.ts` into `tests/impacts.test.ts`. `tests/corridorInventory.test.ts` checks absence in normal play.
+- `2aa4486` and `242d259` changed `src/entities/props.ts`, `src/entities/litter.ts`, `src/entities/specialProps.ts`, `src/engine/rendering/lighting.ts`, `src/engine/state/worldSession.ts` and `tests/specialProps.test.ts`. Open compound baskets hold six varied scraps including a cup. Packed litter becomes physical on tipping or damage. Twin tube fixtures have sockets, reflectors and cylindrical fragments.
+- `848bc41` added `src/entities/vendingDetails.ts` and updated props, canvasLabels and worldSession. Four fictional labels, metal lids, tabs, shelf codes, keypad, reader, pickup flap, vents and cooling graphics. Controls are decorative. See ADR-003 for bounded cabinet damage. Original assets in ASSETS.md. No new dependencies.
+- `96842a6` updated `tests/glass.test.ts` and added `e2e/props.spec.ts`. `npm.cmd test -- tests/specialProps.test.ts` passed 5/5. `npm.cmd test -- tests/glass.test.ts` initially failed two old intact-housing assertions. Updated expectations to require visible damage, bounded movement, intact collision, majority spill and reset. Rerun passed 3/3. `npm.cmd run test:e2e -- props.spec.ts` passed 1/1. Final full suite above. Reviewed Chromium medium 800×600 images in `test-results/props-*/` (bin, lamp, vending, labels, crushed PNGs, 6.4 s test).
+- Manual review pending. Run `npm run dev`, look down into the bins, tip one, inspect the ceiling tubes and break one fixture. Check the west wall opposite the TV is clear. Inspect the machine, throw a chair at it, retrieve a spilled can and reset. Task 08 acceptance and Task 09 authorization remain pending.
 
 ### Task 08 — Special props and dynamic lights (2026-12-14T17:19:06+09:00)
 
