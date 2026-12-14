@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-function makeCanvasTexture(
+export function makeCanvasTexture(
   width: number,
   height: number,
   draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,

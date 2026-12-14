@@ -121,6 +121,7 @@ export function createWorldSession(
   let registry: EntityRegistry;
   let mutationQueue: MutationQueue;
   let corridorHandle: CorridorGrayboxHandle | null = null;
+  const cabinets: Array<(dt: number) => void> = [];
   let special: ReturnType<typeof createSpecialProps>;
   let flashlight: THREE.SpotLight;
   let glassEvents: GlassBreakEvent[];
@@ -217,7 +218,7 @@ export function createWorldSession(
         spawnWindowAssembly(ctx, prop.id, prop.position);
         break;
       case 'vending':
-        spawnVendingMachine(ctx, prop.id, prop.position);
+        cabinets.push(spawnVendingMachine(ctx, prop.id, prop.position));
         break;
       case 'chair':
         spawnChair(ctx, prop.id, prop.position, prop.yaw);
@@ -264,6 +265,7 @@ export function createWorldSession(
 
   const teardownRuntime = (): void => {
     grab.release();
+    cabinets.length = 0;
     mutationQueue.clear();
     scene?.remove(flashlight, flashlight.target);
     flashlight.dispose();
@@ -290,6 +292,7 @@ export function createWorldSession(
     step: (dt: number, input: PlayerInputState) => {
       player.step(dt, input);
       grab.step(player.getState(), dt);
+      cabinets.forEach(update => update(dt));
       special.beforeStep(dt);
       impacts.step();
       mutationQueue.flush();

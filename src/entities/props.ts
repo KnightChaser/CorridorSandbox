@@ -1,3 +1,5 @@
+import { dressMachine } from './vendingDetails';
+import type { ImpactEvent } from '../engine/physics/impacts';
 import { makeScrap, scraps } from './litter';
 import { bindGlass, type GlassContext } from '../engine/destruction/glass';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -585,8 +587,10 @@ export function spawnWindowAssembly(ctx: GlassContext, id: string, position: Vec
 // Release 4–6 columns to keep a majority of the stock in play.
 const VENDING_RELEASE_COLUMNS = 6;
 
-export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec3): void {
+export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec3) {
   const { rapier, world, scene, registry } = ctx;
+  const cabinet = world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased()
+    .setTranslation(position.x, position.y, position.z));
   const housingCols: RAPIER.Collider[] = [];
   const slope = 0.32;
   const rotation = { x: 0, y: 0, z: Math.sin(slope / 2), w: Math.cos(slope / 2) };
@@ -608,10 +612,10 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
   hMats.push(casing, shelfMat);
   function part(x: number, y: number, z: number, depth: number, height: number, width: number, shelf = false) {
     const desc = rapier.ColliderDesc.cuboid(depth / 2, height / 2, width / 2)
-      .setTranslation(position.x + x, position.y + y, position.z + z)
+      .setTranslation(x, y, z)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL));
     if (shelf) desc.setRotation(rotation).setFriction(0.04);
-    housingCols.push(world.createCollider(desc));
+    housingCols.push(world.createCollider(desc, cabinet));
     if (!scene) return;
     const mesh = new THREE.Mesh(box, shelf ? shelfMat : casing);
     mesh.scale.set(depth, height, width);
@@ -619,6 +623,7 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
     if (shelf) mesh.rotation.z = slope;
     housingGroup.add(mesh);
   }
+  part(0, 1, 0.675, 0.9, 2, 0.25);
   part(0.4, 1, 0, 0.1, 2, 1.1);
   for (const side of [-1, 1]) part(0, 1, side * 0.51, 0.9, 2, 0.08);
   part(0, 1.95, 0, 0.9, 0.1, 1.1);
@@ -641,14 +646,15 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
     housingGroup.add(marquee);
   }
 
-  registry.register({
+  const details = scene ? dressMachine(housingGroup, hGeos, hMats, hTexs) : undefined;
+  const housing = registry.register({
     id: `${id}:housing`,
     kind: 'vending-housing',
     damageState: 'intact',
     mobilityState: 'fixed',
     children: new Set(),
     render: addMeshGroup(scene, housingGroup, hGeos, hMats, hTexs),
-    physics: { colliders: housingCols },
+    physics: { body: cabinet, colliders: housingCols },
   });
 
   // Independent front glass pane
@@ -667,7 +673,7 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
       color: 0xbfe3ff,
       roughness: 0.1,
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.15,
     });
     const glassGeo = new THREE.BoxGeometry(0.02, 1.44, 0.92);
     gGeos.push(glassGeo);
@@ -687,7 +693,6 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
   });
 
   // 24 visible bottles/cans (4 shelves x 6 items)
-  const itemColors = [0xdc2626, 0x2563eb, 0x16a34a, 0xeab308];
   let itemIndex = 1;
   for (let shelf = 0; shelf < 4; shelf += 1) {
     // Place cans on the sloped support, with their bases parallel to it.
@@ -708,19 +713,7 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
         .setMass(0.35).setFriction(0.08)
         .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)), body);
       if (slot < VENDING_RELEASE_COLUMNS) items.push({ id: itemId, body });
-      const iGeos: THREE.BufferGeometry[] = [];
-      const iMats: THREE.Material[] = [];
-      if (scene) {
-        const geo = new THREE.CylinderGeometry(0.032, 0.032, 0.14, 10);
-        const mat = new THREE.MeshStandardMaterial({
-          color: itemColors[(shelf + slot) % itemColors.length],
-          roughness: 0.35,
-          metalness: 0.3,
-        });
-        iGeos.push(geo);
-        iMats.push(mat);
-        itemGroup.add(new THREE.Mesh(geo, mat));
-      }
+      details?.stock(itemGroup, shelf + slot);
 
       registry.register({
         id: itemId,
@@ -730,12 +723,23 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
         parentId: `${id}:housing`,
         children: new Set(),
         physics: { body, colliders: [can] },
-        render: addMeshGroup(scene, itemGroup, iGeos, iMats),
+        render: addMeshGroup(scene, itemGroup, [], []),
       });
     }
   }
 
-  bindGlass(ctx, glass, () => {
+  // Pivot about the rear foot. At 0.04 radians the top moves 8 cm
+  // into the existing 10 cm wall clearance. A single hit sets the limit.
+  const crushThreshold = 24;
+  let elapsed = 0;
+  function crush(hit: ImpactEvent) {
+    if (housing.damageState !== 'intact' || hit.severity < crushThreshold) return;
+    housing.damageState = 'damaged';
+    details?.crush(hit.point.y - position.y);
+  }
+  const shatter = bindGlass(ctx, glass, hit => {
+    crush(hit);
+    details?.powerOff();
     if (display) {
       display.emissiveIntensity = 0;
       display.color.setHex(0x353535);
@@ -748,4 +752,24 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
       entity.mobilityState = 'dynamic';
     }
   });
+  ctx.impacts.bind(housing, housing.kind, {
+    threshold: crushThreshold,
+    apply: hit => {
+      crush(hit);
+      shatter({ ...hit, targetId: glass.id, component: 'glass' });
+    },
+  });
+
+  return (dt: number) => {
+    if (housing.damageState !== 'damaged' || elapsed >= 0.34 || !cabinet.isValid()) return;
+    elapsed = Math.min(0.34, elapsed + dt);
+    const t = elapsed / 0.34;
+    const angle = -0.04 * t * t * (3 - 2 * t);
+    cabinet.setNextKinematicRotation({ x: 0, y: 0, z: Math.sin(angle / 2), w: Math.cos(angle / 2) });
+    cabinet.setNextKinematicTranslation({
+      x: position.x + 0.45 * (1 - Math.cos(angle)),
+      y: position.y - 0.45 * Math.sin(angle),
+      z: position.z,
+    });
+  };
 }
