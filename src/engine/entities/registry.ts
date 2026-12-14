@@ -5,11 +5,18 @@ import type {
   RegistryStats,
 } from './types';
 
+export type ColliderMetadataInput = string | Omit<ColliderMapping, 'entityId'>;
+
 export interface EntityRegistry {
   register: (entity: EntityRecord) => EntityRecord;
   get: (id: string) => EntityRecord | undefined;
   getAll: () => EntityRecord[];
-  registerCollider: (handle: number, entityId: string, componentId?: string) => void;
+  registerCollider: (handle: number, entityId: string, metadata?: ColliderMetadataInput) => void;
+  attachCollider: (
+    entityId: string,
+    collider: RAPIER.Collider,
+    metadata?: Omit<ColliderMapping, 'entityId'>,
+  ) => void;
   unregisterCollider: (handle: number) => void;
   getByColliderHandle: (handle: number) => ColliderMapping | undefined;
   remove: (id: string, world?: RAPIER.World) => boolean;
@@ -82,8 +89,29 @@ export function createEntityRegistry(): EntityRegistry {
 
     getAll: () => Array.from(entities.values()),
 
-    registerCollider: (handle: number, entityId: string, componentId?: string) => {
-      colliderToEntity.set(handle, { entityId, componentId });
+    registerCollider: (handle: number, entityId: string, metadata?: ColliderMetadataInput) => {
+      if (typeof metadata === 'string') {
+        colliderToEntity.set(handle, { entityId, componentId: metadata });
+      } else {
+        colliderToEntity.set(handle, { entityId, ...metadata });
+      }
+    },
+
+    attachCollider: (
+      entityId: string,
+      collider: RAPIER.Collider,
+      metadata?: Omit<ColliderMapping, 'entityId'>,
+    ) => {
+      const entity = entities.get(entityId);
+      if (!entity) {
+        throw new Error(`Cannot attach collider to unknown entity: "${entityId}"`);
+      }
+      if (!entity.physics) {
+        entity.physics = { colliders: [collider] };
+      } else if (!entity.physics.colliders.includes(collider)) {
+        entity.physics.colliders.push(collider);
+      }
+      colliderToEntity.set(collider.handle, { entityId, ...metadata });
     },
 
     unregisterCollider: (handle: number) => {

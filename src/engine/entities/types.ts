@@ -18,11 +18,27 @@ export interface EntityPersistenceMetadata {
   transient: boolean;
 }
 
+export interface InteractionCapabilities {
+  grabbable?: boolean;
+  detachOnGrab?: boolean;
+  throwable?: boolean;
+  equippable?: boolean;
+  interactable?: boolean;
+}
+
+export interface AttachmentMetadata {
+  readonly parentId: string;
+  readonly localPosition: { x: number; y: number; z: number };
+  readonly localRotation: { x: number; y: number; z: number; w: number };
+}
+
 export interface EntityRecord {
   readonly id: string;
   readonly kind: string;
   damageState: EntityDamageState;
   mobilityState: EntityMobilityState;
+  capabilities?: InteractionCapabilities;
+  attachment?: AttachmentMetadata;
   tool?: 'bat' | 'handgun';
   door?: { angle: number; opening: boolean; toggle: () => void };
   parentId?: string;
@@ -35,6 +51,8 @@ export interface EntityRecord {
 export interface ColliderMapping {
   readonly entityId: string;
   readonly componentId?: string;
+  readonly surfaceMaterial?: string;
+  readonly damageProfileId?: string;
 }
 
 export interface RegistryStats {
