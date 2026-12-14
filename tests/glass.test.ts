@@ -76,8 +76,15 @@ it.each(['extinguisher', 'chair'] as const)('spills existing stock after throwin
   breakPane();
   expect(shards()).toHaveLength(24);
   expect(stock.map(item => item.physics!.body!.translation())).toEqual(before);
-  expect(registry.get('vending-01:housing')!.damageState).toBe('intact');
+  const housing = registry.get('vending-01:housing')!;
+  expect(housing.damageState).toBe('damaged');
+  expect(housing.mobilityState).toBe('fixed');
+  const cabinet = housing.physics!.body!;
+  expect(cabinet.rotation().z).toBeCloseTo(0);
   advance(240);
+  expect(cabinet.rotation().z).toBeCloseTo(Math.sin(-0.02), 4);
+  expect(cabinet.translation().x + 0.45 + 2 * Math.sin(0.04)).toBeLessThan(2.5);
+  expect(housing.physics!.colliders.every(c => c.isValid())).toBe(true);
   const outside = stock.filter(item => item.physics!.body!.translation().x < 1.46);
   expect(outside.length).toBeGreaterThan(12);
   for (const item of stock) {
@@ -106,6 +113,8 @@ it.each(['extinguisher', 'chair'] as const)('spills existing stock after throwin
   expect(session.getGlassEvents()).toHaveLength(1);
   session.reset();
   const reset = session.getRegistry();
+  expect(reset.get(housing.id)?.damageState).toBe('intact');
+  expect(reset.get(housing.id)?.physics?.body?.rotation().z).toBe(0);
   expect(reset.get(pane.id)?.damageState).toBe('intact');
   expect(reset.get(pane.id)?.physics?.colliders).toHaveLength(1);
   expect(reset.getAll().filter(e => e.kind === 'glass-shard')).toHaveLength(0);
