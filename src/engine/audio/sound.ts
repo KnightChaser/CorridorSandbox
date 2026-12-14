@@ -36,7 +36,7 @@ function mixer(context: AudioContext) {
   hum.start();
 
   for (const name of Object.values(clips).flat()) {
-    void fetch('/audio/' + name + '.ogg').then(response => response.arrayBuffer())
+    void fetch(import.meta.env.BASE_URL + 'audio/' + name + '.ogg').then(response => response.arrayBuffer())
       .then(bytes => context.decodeAudioData(bytes))
       .then(buffer => samples.set(name, buffer))
       .catch(() => { /* use synthesized fallback */ });
