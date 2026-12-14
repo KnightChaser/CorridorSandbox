@@ -2,6 +2,8 @@ import type { PlayerInputState } from '../engine/physics/playerController';
 
 export interface InputControllerOptions {
   canvas: HTMLCanvasElement;
+  onEquip: () => void;
+  onUse: () => void;
   onGrab: () => void;
   onFlashlight: () => void;
   onThrow: () => void;
@@ -51,6 +53,7 @@ export function createInputController(options: InputControllerOptions): InputCon
     }
     if (event.target instanceof HTMLElement && event.target.closest('button, input, textarea, select, [contenteditable]')) return;
     if (event.code === 'KeyF' && !event.repeat) options.onFlashlight();
+    if (event.code === 'KeyQ' && !event.repeat) options.onEquip();
     if (event.code === 'KeyE' && !event.repeat) options.onGrab();
     if (event.code === 'Space') {
       event.preventDefault();
@@ -86,6 +89,7 @@ export function createInputController(options: InputControllerOptions): InputCon
   };
 
   const handleMouseDown = (event: MouseEvent): void => {
+    if (isLocked() && event.button === 0) options.onUse();
     if (isLocked() && event.button === 2) options.onThrow();
   };
 

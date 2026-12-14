@@ -2,7 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type * as THREE from 'three';
 
 export type EntityDamageState = 'intact' | 'damaged' | 'broken';
-export type EntityMobilityState = 'fixed' | 'dynamic' | 'mounted' | 'held';
+export type EntityMobilityState = 'fixed' | 'dynamic' | 'mounted' | 'held' | 'equipped';
 
 export interface EntityRenderComponent {
   object: THREE.Object3D;
@@ -23,6 +23,7 @@ export interface EntityRecord {
   readonly kind: string;
   damageState: EntityDamageState;
   mobilityState: EntityMobilityState;
+  tool?: 'bat' | 'pulse';
   door?: { angle: number; opening: boolean; toggle: () => void };
   parentId?: string;
   readonly children: Set<string>;

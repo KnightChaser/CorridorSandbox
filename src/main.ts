@@ -78,6 +78,12 @@ async function bootstrap(): Promise<void> {
       onFlashlight: () => {
         if (!paused) session.toggleFlashlight();
       },
+      onEquip: () => {
+        if (!paused) session.getGrab().equip(session.getPlayer().getState());
+      },
+      onUse: () => {
+        if (!paused) session.getGrab().use(session.getPlayer().getState());
+      },
       onGrab: () => {
         if (!paused) session.getGrab().toggle(session.getPlayer().getState());
       },
@@ -89,6 +95,7 @@ async function bootstrap(): Promise<void> {
       onToggleColliderDebug: () => colliderDebug.toggle(),
       onPauseChange: (nextPaused) => {
         paused = nextPaused;
+        session.getGrab().pause(paused);
         if (paused) session.getGrab().release();
         fixedStep.resetAccumulator();
         hud.setPaused(paused);
@@ -121,12 +128,14 @@ async function bootstrap(): Promise<void> {
       }
 
       colliderDebug.update(session.getWorld());
-      rendererHandle.render();
+      rendererHandle.render(session.getGrab().overlay());
 
       const grab = session.getGrab();
-      hud.updateHint(grab.heldId(), paused ? undefined : grab.target(session.getPlayer().getState())?.kind);
+      hud.updateHint(grab.heldId(), grab.equippedId(), grab.dropBlocked(),
+        paused ? undefined : grab.target(session.getPlayer().getState())?.kind);
       hud.updateDebug({
         heldId: grab.heldId(),
+        equippedId: grab.equippedId(),
         impacts: session.getImpacts(),
         fps: 1000 / Math.max(smoothedFrameMs, 0.1),
         frameMs: smoothedFrameMs,

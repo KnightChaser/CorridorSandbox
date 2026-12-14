@@ -114,5 +114,14 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
     }
   }
 
-  return { bind, step, history: (): readonly ImpactEvent[] => history, dispose: () => queue.free() };
+  function toolHit(source: EntityRecord, collider: RAPIER.Collider,
+    point: RAPIER.Vector, normal: RAPIER.Vector, severity: number) {
+    const mapping = registry.getByColliderHandle(collider.handle);
+    const target = mapping && registry.get(mapping.entityId);
+    if (!mapping || !target || source === target || source.mobilityState !== 'equipped') return;
+    route({ sourceId: source.id, targetId: target.id, component: mapping.componentId ?? target.kind,
+      point, normal, severity, tick }, collider);
+  }
+
+  return { bind, step, toolHit, history: (): readonly ImpactEvent[] => history, dispose: () => queue.free() };
 }

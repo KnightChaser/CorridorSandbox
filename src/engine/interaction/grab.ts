@@ -2,26 +2,24 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three';
 import type { EntityRegistry } from '../entities/registry';
 import type { EntityRecord } from '../entities/types';
-import type { PlayerState } from '../physics/playerController';
+import { createEquipment, forward, type View } from './equipment';
+import type { createImpacts } from '../physics/impacts';
+import type { Scene } from 'three';
 import { CollisionGroup, packCollisionGroups } from '../physics/collisionGroups';
 
-type View = Pick<PlayerState, 'eyePosition' | 'yaw' | 'pitch'>;
-
-function forward({ yaw, pitch }: View): Vector3 {
-  return new Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
-}
-
-export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World, registry: EntityRegistry) {
+export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World, registry: EntityRegistry,
+  impacts: ReturnType<typeof createImpacts>, scene: Scene | null) {
+  const equipment = createEquipment(rapier, world, registry, impacts, scene);
   let held: EntityRecord | undefined;
   const query = packCollisionGroups(CollisionGroup.ALL, CollisionGroup.WORLD | CollisionGroup.PROP);
 
   function target(view: View) {
-    if (held) return;
+    if (held || equipment.id()) return;
     const hit = world.castRay(new rapier.Ray(view.eyePosition, forward(view)), 2.6, true, undefined, query);
     if (!hit) return;
     const mapping = registry.getByColliderHandle(hit.collider.handle);
     const entity = mapping && registry.get(mapping.entityId);
-    if (entity?.door) return entity;
+    if (entity?.door || entity?.tool) return entity;
     if (!entity?.physics?.body || !['picture-frame', 'chair', 'trash-bin', 'extinguisher', 'vending-item'].includes(entity.kind)) return;
     if (entity.mobilityState === 'dynamic' ||
         (entity.kind === 'extinguisher' && entity.mobilityState === 'mounted')) return entity;
@@ -46,6 +44,7 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
   function toggle(view: View) {
     if (held) return release();
     const entity = target(view);
+    if (entity?.tool) return;
     if (entity?.door) return entity.door.toggle();
     const body = entity?.physics?.body;
     if (!entity || !body) return;
@@ -61,6 +60,7 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
   }
 
   function step(view: View, dt: number) {
+    equipment.step(dt);
     if (!held) return;
     const body = held.physics?.body;
     if (!body?.isValid() || registry.get(held.id) !== held || held.mobilityState !== 'held' ||
@@ -80,5 +80,12 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
     body.setAngvel(new Vector3().copy(body.angvel()).multiplyScalar(Math.exp(-16 * dt)).clampLength(0, 2), true);
   }
 
-  return { target, toggle, release, step, heldId: () => held?.id };
+  return {
+    target, toggle, release, step, heldId: () => held?.id,
+    equip(view: View) {
+      if (!held) equipment.toggle(view, target(view));
+    },
+    use: equipment.use, equippedId: equipment.id, overlay: equipment.layer,
+    dropBlocked: equipment.blocked, pause: equipment.pause, dispose: equipment.dispose,
+  };
 }

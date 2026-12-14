@@ -1,3 +1,4 @@
+import { spawnToolRack } from '../../entities/tools';
 import { createSpecialProps } from '../../entities/specialProps';
 import type { GlassBreakEvent, GlassContext } from '../destruction/glass';
 import { createImpacts, type ImpactEvent } from '../physics/impacts';
@@ -163,7 +164,7 @@ export function createWorldSession(
       }
     });
 
-    grab = createGrabController(rapier, world, registry);
+    grab = createGrabController(rapier, world, registry, impacts, scene);
     player = createPlayerController(rapier, world, descriptor.corridor.spawn.position);
 
     for (const fixture of descriptor.fixtures) {
@@ -211,6 +212,9 @@ export function createWorldSession(
 
   function spawnPropFromDescriptor(ctx: GlassContext, prop: PropDescriptor): void {
     switch (prop.kind) {
+      case 'tool-rack':
+        spawnToolRack(ctx, prop.id, prop.position);
+        break;
       case 'test-panel':
         spawnTestPanel(ctx, prop.id, prop.position, impacts);
         break;
@@ -254,7 +258,7 @@ export function createWorldSession(
     for (const entity of registry.getAll()) {
       const body = entity.physics?.body;
       const obj = entity.render?.object;
-      if (body && obj && !body.isFixed()) {
+      if (body && obj && !body.isFixed() && entity.mobilityState !== 'equipped') {
         const t = body.translation();
         const r = body.rotation();
         obj.position.set(t.x, t.y, t.z);
@@ -265,6 +269,7 @@ export function createWorldSession(
 
   const teardownRuntime = (): void => {
     grab.release();
+    grab.dispose();
     cabinets.length = 0;
     mutationQueue.clear();
     scene?.remove(flashlight, flashlight.target);

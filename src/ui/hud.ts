@@ -5,6 +5,7 @@ import type { PlayerState } from '../engine/physics/playerController';
 export interface DebugHudSnapshot {
   impacts: readonly ImpactEvent[];
   heldId: string | undefined;
+  equippedId: string | undefined;
   fps: number;
   frameMs: number;
   player: PlayerState;
@@ -18,7 +19,7 @@ export interface HudController {
   setPaused: (paused: boolean) => void;
   toggleDebug: () => boolean;
   isDebugVisible: () => boolean;
-  updateHint: (heldId?: string, kind?: string) => void;
+  updateHint: (heldId: string | undefined, equippedId: string | undefined, blocked: boolean, kind?: string) => void;
   updateDebug: (snapshot: DebugHudSnapshot) => void;
   dispose: () => void;
 }
@@ -49,8 +50,14 @@ export function createHud(
       pauseOverlayEl.classList.toggle('is-hidden', !paused);
       crosshairEl.classList.toggle('is-hidden', paused);
     },
-    updateHint: (heldId, kind) => {
-      const hint = heldId ? 'E Drop  ·  RMB Throw' : kind === 'door' ? 'E Open / close door' : kind ? 'E Pick up ' + kind.replace('-', ' ') : '';
+    updateHint: (heldId, equippedId, blocked, kind) => {
+      let hint = '';
+      if (heldId) hint = 'E Drop  ·  RMB Throw';
+      else if (equippedId) hint = blocked ? 'Move to clear space  ·  Q Retry drop'
+        : 'LMB ' + (equippedId.startsWith('bat') ? 'Swing' : 'Pulse') + '  ·  Q Drop';
+      else if (kind === 'bat' || kind === 'pulse') hint = 'Q Equip ' + (kind === 'bat' ? 'bat' : 'pulse orb');
+      else if (kind === 'door') hint = 'E Open / close door';
+      else if (kind) hint = 'E Pick up ' + kind.replace('-', ' ');
       if (crosshairEl.dataset.hint !== hint) crosshairEl.dataset.hint = hint;
     },
     toggleDebug: () => {
@@ -70,7 +77,7 @@ export function createHud(
         `Pos: (${position.x.toFixed(2)}, ${position.y.toFixed(2)}, ${position.z.toFixed(2)})`,
         `Grounded: ${grounded ? 'yes' : 'no'} | Crouch: ${crouching ? 'yes' : 'no'}`,
         `Entities: ${entityCount} | DynBodies: ${dynamicBodyCount} (sleep: ${sleepingBodyCount}) | Colliders: ${colliderCount}`,
-        `Held: ${snapshot.heldId ?? '-'}`,
+        `Held: ${snapshot.heldId ?? '-'} | Equipped: ${snapshot.equippedId ?? '-'}`,
         `Dropped steps: ${snapshot.droppedSteps} | Paused: ${snapshot.paused ? 'yes' : 'no'}`,
         `Colliders (F4): ${snapshot.colliderDebug ? 'ON' : 'OFF'}`,
         ...snapshot.impacts.slice(0, 4).map(event =>

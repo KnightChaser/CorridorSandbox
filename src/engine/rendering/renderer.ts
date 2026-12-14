@@ -5,7 +5,7 @@ export interface RendererHandle {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  render: () => void;
+  render: (overlay?: THREE.Scene) => void;
   dispose: () => void;
 }
 
@@ -41,6 +41,7 @@ export function createRenderer(
   const camera = new THREE.PerspectiveCamera(70, width / height, 0.1, 100);
   camera.position.set(0, 1.6, 10);
 
+  const overlayCamera = new THREE.PerspectiveCamera(70, camera.aspect, 0.01, 3);
   const handleResize = (): void => {
     const nextWidth = Math.max(canvas.clientWidth || window.innerWidth, 1);
     const nextHeight = Math.max(canvas.clientHeight || window.innerHeight, 1);
@@ -56,8 +57,15 @@ export function createRenderer(
     renderer,
     scene,
     camera,
-    render: () => {
+    render: (overlay) => {
       renderer.render(scene, camera);
+      if (!overlay) return;
+      overlayCamera.aspect = camera.aspect;
+      overlayCamera.updateProjectionMatrix();
+      renderer.autoClear = false;
+      renderer.clearDepth();
+      renderer.render(overlay, overlayCamera);
+      renderer.autoClear = true;
     },
     dispose: () => {
       window.removeEventListener('resize', handleResize);
