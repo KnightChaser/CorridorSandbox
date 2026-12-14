@@ -2,17 +2,17 @@
 
 ## Current checkpoint
 
-- 2026-12-14T19:05:43+09:00 · Codex / GPT-6 · main · clean start at v1.0.0 (`26e6a7a`), clean HEAD before checkpoint `cb06210`
-- Authorized scope — Task 13 only, baseline and diagnostics. READY_FOR_REVIEW. No v1.1 tasks accepted.
-- Last accepted task — 11. Task 10 audio (ISSUE-002) and Task 12 hardware review remain READY_FOR_REVIEW. User authorized Task 13 with both pending.
+- 2026-12-14T19:13:00+09:00 · Antigravity · main · clean after Task 14 commits (after `a268142`)
+- Authorized scope — Task 14 only, entity capabilities and lifecycle. READY_FOR_REVIEW. No v1.1 tasks accepted.
+- Last accepted task — 11. Task 10 audio (ISSUE-002), Task 12 hardware review, and Task 13 baseline remain READY_FOR_REVIEW. User authorized Task 14 with prior reviews pending.
 - [Milestone contract](SPECIFICATION-v1.1.0.md) supplements [v1.0 contract](SPECIFICATION.md). Follow [AGENTS.md](../AGENTS.md), [decisions](DECISIONS.md) and [asset credits](ASSETS.md).
 - [Complete v1.0 checkpoint and history](checkpoints/v1.0.0.md). No source differences from the release at start.
-- Run `npm.cmd run dev` at http://127.0.0.1:5173. Next eligible — Task 14 only after explicit authorization. [Baseline and hardware instructions](BASELINE-v1.1.0.md). Final report due at Task 21.
+- Run `npm.cmd run dev` at http://127.0.0.1:5173. Next eligible — Task 15 only after explicit authorization. [Baseline and hardware instructions](BASELINE-v1.1.0.md). Final report due at Task 21.
 
 | Task | Dependency | Status | Evidence / commit |
 |---|---|---|---|
 | 13 Baseline and diagnostics | v1.0.0 | READY_FOR_REVIEW | 8f5702f, 48c98bb, 87bd0cb, cb06210 |
-| 14 Entity capabilities and lifecycle | 13 | NOT_STARTED | — |
+| 14 Entity capabilities and lifecycle | 13 | READY_FOR_REVIEW | Task 14 local commits |
 | 15 Accumulated damage | 14 | NOT_STARTED | — |
 | 16 Impact-aware glass fracture | 15 | NOT_STARTED | — |
 | 17 Material-aware contacts | 16 | NOT_STARTED | — |
@@ -28,10 +28,9 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / ACCEPTED. Use
 | Check | Outcome | Evidence |
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | No diagnostics |
-| `npm.cmd test` | PASS | 40/40, 13 files |
-| `npm.cmd run build` | PASS | 359 ms, existing large chunk warning |
-| `npm.cmd run test:e2e -- baseline.spec.ts --workers=1` | PASS | 1/1 in 1.6 min, headless Chromium, [JSON](checkpoints/task-13-software.json) |
-| `npm.cmd run test:e2e -- --workers=1` | PASS | 9/9 in 3.0 min, including original stress test |
+| `npm.cmd test` | PASS | 43/43, 14 files (`tests/capabilities.test.ts` added) |
+| `npm.cmd run build` | PASS | 357 ms, existing large chunk warning |
+| `npm.cmd run test:e2e -- --workers=1` | PASS | 9/9 in 2.5 min, headless Chromium |
 | Production preview | PASS | Chromium reached Play, no debug API with ?stress, no console or page errors |
 | Hardware | INCOMPLETE | Targeted command with `--headed` closed during sampling at 48c98bb. No report. |
 | Visual/audio/manual | PENDING | User hardware and listening reviews remain open |
@@ -47,6 +46,14 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / ACCEPTED. Use
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log
+
+### Task 14 — Entity capabilities and lifecycle (2026-12-14T19:13:00+09:00)
+
+- Antigravity, main (after `a268142`). Authorized scope: Task 14 only. No push.
+- Replaced hardcoded kind whitelist in `src/engine/interaction/grab.ts` with typed `InteractionCapabilities` (`grabbable`, `detachOnGrab`, `throwable`, `equippable`, `interactable`) on `EntityRecord`. Documented held contact suppression policy (`CollisionGroup.HELD` while carried, restored to `PROP` on drop/throw).
+- Extended `ColliderMapping` with optional `surfaceMaterial` and `damageProfileId`, added `attachCollider` in `src/engine/entities/registry.ts`, and added `src/engine/entities/attachments.ts` (`worldToLocalPose`, `localToWorldPose`, `attachChild`, `detachChild`, `syncAttachedChildren`) wired into `worldSession.ts` and `picture-frame` -> `frame:glass`.
+- Validation: `npm.cmd run typecheck` PASS; `npm.cmd test` PASS (43/43, 14 files); `npm.cmd run build` PASS (357 ms); `npm.cmd run test:e2e -- --workers=1` PASS (9/9 in 2.5 min).
+- Next eligible: Task 15 only after explicit user authorization. Keep Task 10 (ISSUE-002), Task 12 hardware review, and Task 13 baseline visible.
 
 ### Task 13 — Baseline and diagnostics (2026-12-14T19:05:43+09:00)
 
