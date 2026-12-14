@@ -25,3 +25,12 @@ Original procedural assets for Corridor Sandbox, CC0-1.0. No downloads or redist
 Original procedural shelf, stylized bat and fictional pulse orb in `src/entities/tools.ts`. Hit rings and first-person poses in `src/engine/rendering/toolView.ts`. CC0-1.0, no external assets or redistribution restrictions.
 
 Task 09 revision (2026-12-14). Replaced the orb with an original stylized game handgun (`src/entities/sidearm.ts`). Revised the long bat profile and shelf in `src/entities/tools.ts`. Original procedural geometry, CC0-1.0. The user sketch guided the swing arc only. No external models or textures.
+
+## Task 10 sound effects
+
+Local Ogg clips in `public/audio/`, copied unchanged from each archive's Audio folder with original filenames. Both packs include License.txt declaring [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), no attribution requirement or redistribution restrictions.
+
+- [Kenney Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) by Kenney. Concrete footsteps 000–002 and variants 000–001 of impactMetal_medium, impactWood_medium, impactGlass_heavy, impactTin_medium, impactSoft_heavy and impactGeneric_light.
+- [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio) by Kenney Vleugels. beltHandle1, cloth1, doorOpen_1 and doorClose_1.
+
+Original synthesized hum, feedback, tool cues and missing-clip fallbacks in `src/engine/audio/` are CC0-1.0. No external runtime services. If Web Audio is unavailable the game runs silently.
