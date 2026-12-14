@@ -90,6 +90,31 @@ export function createSpecialProps(ctx: GlassContext, lighting?: CorridorLightin
         break;
       case 'extinguisher':
         impacts.bind(entity, entity.kind, { threshold: limits.mount, apply: detach });
+        impacts.bindCumulative(
+          entity,
+          entity.kind,
+          {
+            id: 'extinguisher-body',
+            minSeverity: 4,
+            damagedThreshold: 12,
+            brokenThreshold: 26,
+            immediateBreakSeverity: 34,
+          },
+          (transition) => {
+            const tank = object?.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+            if (!tank?.material) return;
+            if (transition.phase === 'scuffed') {
+              tank.material.color.setHex(0xb32425);
+              tank.material.roughness = 0.55;
+            } else if (transition.phase === 'damaged') {
+              tank.material.color.setHex(0x8c1f20);
+              tank.material.roughness = 0.72;
+            } else if (transition.phase === 'broken') {
+              tank.material.color.setHex(0x5a1819);
+              tank.material.roughness = 0.88;
+            }
+          },
+        );
         break;
       case 'picture-frame': {
         const cover = registry.get(entity.id + ':glass')!;
