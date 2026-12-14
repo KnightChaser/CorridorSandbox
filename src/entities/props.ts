@@ -4,6 +4,7 @@ import { makeScrap, scraps } from './litter';
 import { bindGlass, type GlassContext } from '../engine/destruction/glass';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { attachChild } from '../engine/entities/attachments';
 import type { EntityRegistry } from '../engine/entities/registry';
 import { CollisionGroup, packCollisionGroups } from '../engine/physics/collisionGroups';
 import type { Vec3 } from '../worlds/corridor/config';
@@ -129,6 +130,7 @@ export function spawnChair(
     kind: 'chair',
     damageState: 'intact',
     mobilityState: 'dynamic',
+    capabilities: { grabbable: true, throwable: true },
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats),
     physics: { body, colliders: [seatCol, backCol, baseCol] },
@@ -196,6 +198,7 @@ export function spawnTrashBin(ctx: PropSpawnContext, id: string, position: Vec3)
     kind: 'trash-bin',
     damageState: 'intact',
     mobilityState: 'dynamic',
+    capabilities: { grabbable: true, throwable: true },
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats),
     physics: { body, colliders },
@@ -241,6 +244,7 @@ export function spawnExtinguisher(ctx: PropSpawnContext, id: string, position: V
     kind: 'extinguisher',
     damageState: 'intact',
     mobilityState: 'mounted',
+    capabilities: { grabbable: true, detachOnGrab: true, throwable: true },
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats),
     physics: { body, colliders: [col] },
@@ -293,11 +297,12 @@ export function spawnPictureFrame(
     group.add(border, art);
   }
 
-  registry.register({
+  const frame = registry.register({
     id,
     kind: 'picture-frame',
     damageState: 'intact',
     mobilityState: 'mounted',
+    capabilities: { grabbable: true, throwable: true },
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats, texs),
     physics: { body, colliders: [frameCol] },
@@ -316,7 +321,7 @@ export function spawnPictureFrame(
       .setTranslation(position.x - 0.036, position.y, position.z)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
   );
-  registry.register({
+  const glass = registry.register({
     id: `${id}:glass`,
     kind: 'frame-glass',
     render: addMeshGroup(scene, cover, [glassGeo], [glassMat]),
@@ -326,6 +331,7 @@ export function spawnPictureFrame(
     children: new Set(),
     physics: { colliders: [glassCol] },
   });
+  attachChild(frame, glass);
 }
 
 export function spawnWallClock(ctx: PropSpawnContext, id: string, position: Vec3): void {
@@ -499,6 +505,7 @@ export function spawnDoor(ctx: PropSpawnContext, id: string, position: Vec3): vo
     kind: 'door',
     damageState: 'intact',
     mobilityState: 'fixed',
+    capabilities: { interactable: true },
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats),
     physics: { body, colliders: [col] },
@@ -720,6 +727,7 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
         kind: 'vending-item',
         damageState: 'intact',
         mobilityState: 'mounted',
+        capabilities: { grabbable: true, throwable: true },
         parentId: `${id}:housing`,
         children: new Set(),
         physics: { body, colliders: [can] },

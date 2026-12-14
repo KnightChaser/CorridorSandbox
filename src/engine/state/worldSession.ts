@@ -9,6 +9,7 @@ import { spawnTestPanel } from '../../entities/testPanel';
 import { createGrabController } from '../interaction/grab';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
+import { syncAttachedChildren } from '../entities/attachments';
 import { createEntityRegistry, type EntityRegistry } from '../entities/registry';
 import { CollisionGroup, packCollisionGroups } from '../physics/collisionGroups';
 import { createMutationQueue, type MutationQueue } from '../physics/mutationQueue';
@@ -318,6 +319,7 @@ export function createWorldSession(
       mutationQueue.flush();
       if (samples) samples.mutations.push(performance.now() - mutationStart);
       special.afterStep(dt);
+      syncAttachedChildren(registry);
       sounds.walk(player.getState());
       const syncStart = samples ? performance.now() : 0;
       syncRender();

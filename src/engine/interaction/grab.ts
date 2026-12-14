@@ -20,10 +20,12 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
     if (!hit) return;
     const mapping = registry.getByColliderHandle(hit.collider.handle);
     const entity = mapping && registry.get(mapping.entityId);
-    if (entity?.door || entity?.tool) return entity;
-    if (!entity?.physics?.body || !['picture-frame', 'chair', 'trash-bin', 'extinguisher', 'vending-item'].includes(entity.kind)) return;
+    if (!entity) return;
+    if (entity.capabilities?.interactable && entity.door) return entity;
+    if (entity.capabilities?.equippable && entity.tool) return entity;
+    if (!entity.capabilities?.grabbable || !entity.physics?.body) return;
     if (entity.mobilityState === 'dynamic' ||
-        (entity.kind === 'extinguisher' && entity.mobilityState === 'mounted')) return entity;
+        (entity.mobilityState === 'mounted' && entity.capabilities.detachOnGrab)) return entity;
   }
 
   function release(throwView?: View) {
@@ -36,11 +38,14 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
     for (const col of entity.physics!.colliders) {
       if (col.isValid()) col.setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL));
     }
-    play(throwView ? 'swing' : 'tap', body.translation());
+    const canThrow = Boolean(throwView && entity.capabilities?.throwable !== false);
+    play(canThrow ? 'swing' : 'tap', body.translation());
     body.setGravityScale(1, true);
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    body.enableCcd(!!throwView);
-    if (throwView) body.applyImpulse(forward(throwView).multiplyScalar(Math.min(72, body.mass() * 8)), true);
+    body.enableCcd(canThrow);
+    if (canThrow && throwView) {
+      body.applyImpulse(forward(throwView).multiplyScalar(Math.min(72, body.mass() * 8)), true);
+    }
   }
 
   function toggle(view: View) {
@@ -53,6 +58,8 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
     if (entity.mobilityState === 'mounted') body.setBodyType(rapier.RigidBodyType.Dynamic, true);
     held = entity;
     play('pickup', body.translation());
+    // Held contact policy: carried items use CollisionGroup.HELD (damage suppressed in impacts.ts
+    // while carried; world/prop collision remains active), restored to PROP on drop/throw.
     entity.mobilityState = 'held';
     for (const col of entity.physics!.colliders) {
       col.setCollisionGroups(packCollisionGroups(CollisionGroup.HELD, CollisionGroup.ALL));

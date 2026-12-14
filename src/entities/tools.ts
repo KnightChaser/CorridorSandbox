@@ -65,6 +65,7 @@ export function spawnToolRack({ rapier, world, registry, scene }: PropSpawnConte
     const shape = bat ? rapier.ColliderDesc.capsule(0.486, 0.064) : rapier.ColliderDesc.cuboid(0.054, 0.195, 0.216);
     const col = world.createCollider(shape.setMass(1).setFriction(0.85).setCollisionGroups(groups), body);
     registry.register({ id: group.name, kind, tool: kind, damageState: 'intact', mobilityState: 'mounted',
+      capabilities: { equippable: true },
       children: new Set(), physics: { body, colliders: [col] }, render: tool });
   }
 }
