@@ -132,6 +132,7 @@ export function createSpecialProps(ctx: GlassContext, lighting?: CorridorLightin
           entity.damageState = 'broken';
           if (fixture) {
             fixture.light.intensity = 0;
+            fixture.light.castShadow = false;
             fixture.diffuserMesh.visible = false;
           }
           const center = entity.physics!.colliders[0].translation();

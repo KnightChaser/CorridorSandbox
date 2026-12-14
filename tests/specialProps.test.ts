@@ -95,6 +95,9 @@ it('darkens only one fixture and resets its fragments and flashlight', async () 
   source.setLinvel({ x: 0, y: 8, z: 0 }, true);
   advance(15);
   expect(light('04').intensity).toBe(0);
+  session.getLighting()!.setQuality('high');
+  expect(light('04').castShadow).toBe(false);
+  expect(light('02').castShadow).toBe(true);
   const tubes = scene.getObjectByName('light-fixture-04-diffuser')!;
   expect(tubes.children).toHaveLength(2);
   expect(tubes.visible).toBe(false);
