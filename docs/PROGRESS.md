@@ -2,19 +2,19 @@
 
 ## Current checkpoint
 
-- 2026-12-14T19:22:00+09:00 · Antigravity · main · clean after Task 15 commits (after `c576285`)
-- Authorized scope — Task 15 only, accumulated damage and state transitions. READY_FOR_REVIEW. No v1.1 tasks accepted.
-- Last accepted task — 11. Task 10 audio (ISSUE-002), Task 12 hardware review, Task 13 baseline, and Task 14 capabilities remain READY_FOR_REVIEW. User authorized Task 15 with prior reviews pending.
+- 2026-12-14T19:29:00+09:00 · Antigravity · main · clean after Task 16 commits (after `0a36f4f`)
+- Authorized scope — Task 16 only, impact-aware procedural glass fracture. READY_FOR_REVIEW. No v1.1 tasks accepted.
+- Last accepted task — 11. Task 10 audio (ISSUE-002), Task 12 hardware review, Task 13 baseline, Task 14 capabilities, and Task 15 damage remain READY_FOR_REVIEW. User authorized Task 16 with prior reviews pending.
 - [Milestone contract](SPECIFICATION-v1.1.0.md) supplements [v1.0 contract](SPECIFICATION.md). Follow [AGENTS.md](../AGENTS.md), [decisions](DECISIONS.md) and [asset credits](ASSETS.md).
 - [Complete v1.0 checkpoint and history](checkpoints/v1.0.0.md). No source differences from the release at start.
-- Run `npm.cmd run dev` at http://127.0.0.1:5173. Next eligible — Task 16 only after explicit authorization. [Baseline and hardware instructions](BASELINE-v1.1.0.md). Final report due at Task 21.
+- Run `npm.cmd run dev` at http://127.0.0.1:5173. Next eligible — Task 17 only after explicit authorization. [Baseline and hardware instructions](BASELINE-v1.1.0.md). Final report due at Task 21.
 
 | Task | Dependency | Status | Evidence / commit |
 |---|---|---|---|
 | 13 Baseline and diagnostics | v1.0.0 | READY_FOR_REVIEW | 8f5702f, 48c98bb, 87bd0cb, cb06210 |
 | 14 Entity capabilities and lifecycle | 13 | READY_FOR_REVIEW | Task 14 local commits |
 | 15 Accumulated damage | 14 | READY_FOR_REVIEW | Task 15 local commits |
-| 16 Impact-aware glass fracture | 15 | NOT_STARTED | — |
+| 16 Impact-aware glass fracture | 15 | READY_FOR_REVIEW | Task 16 local commits |
 | 17 Material-aware contacts | 16 | NOT_STARTED | — |
 | 18 Audio mixer and routing | 17 | NOT_STARTED | — |
 | 19 Audio asset upgrade | 18 | NOT_STARTED | — |
@@ -28,9 +28,9 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / ACCEPTED. Use
 | Check | Outcome | Evidence |
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | No diagnostics |
-| `npm.cmd test` | PASS | 46/46, 15 files (`tests/damageAccumulation.test.ts` added) |
-| `npm.cmd run build` | PASS | 366 ms, existing large chunk warning |
-| `npm.cmd run test:e2e -- --workers=1` | NOT_RUN | Not re-run in Task 15 (ran 9/9 PASS in Task 14) |
+| `npm.cmd test` | PASS | 49/49, 16 files (`tests/fracture2d.test.ts` added; `tests/glass.test.ts` updated to profile bounds) |
+| `npm.cmd run build` | PASS | 711 ms, existing large chunk warning |
+| `npm.cmd run test:e2e -- --workers=1` | NOT_RUN | Not re-run in Task 16 (ran 9/9 PASS in Task 14) |
 | Production preview | PASS | Chromium reached Play, no debug API with ?stress, no console or page errors |
 | Hardware | INCOMPLETE | Targeted command with `--headed` closed during sampling at 48c98bb. No report. |
 | Visual/audio/manual | PENDING | User hardware and listening reviews remain open |
@@ -46,6 +46,14 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / ACCEPTED. Use
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log
+
+### Task 16 — Impact-aware procedural glass fracture (2026-12-14T19:29:00+09:00)
+
+- Antigravity, main (after `0a36f4f`). Authorized scope: Task 16 only. No push.
+- Added `src/engine/destruction/fracture2d.ts` (`generateFracture2D`, `hashSeed`) implementing seeded 2D Voronoi clipping in pane-local coordinates with radial site concentration near the impact point and area conservation within 1%.
+- Upgraded `src/engine/destruction/glass.ts` (`GLASS_PROFILES` for `window`, `vending`, `frame`) to derive pane-local 2D basis from current collider pose/rotation, seed from `(sessionSeed, pane.id, eventOrdinal, impactU/V)`, spawn convex-hull shards with area-proportional mass, and emit `seed`/`profile`/`impactLocal` in `GlassBreakEvent`. Wired `sessionSeed` per session/reset in `src/engine/state/worldSession.ts`.
+- Validation: `npm.cmd run typecheck` PASS; `npm.cmd test` PASS (49/49, 16 files); `npm.cmd run build` PASS (711 ms); `npm.cmd run test:e2e -- --workers=1` NOT_RUN in Task 16.
+- Next eligible: Task 17 only after explicit user authorization. Keep Task 10 (ISSUE-002), Task 12 hardware review, Task 13 baseline, Task 14 capabilities, and Task 15 damage visible.
 
 ### Task 15 — Accumulated damage and state transitions (2026-12-14T19:22:00+09:00)
 
