@@ -4,14 +4,14 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T17:38:12+09:00
+- Last updated: 2026-12-14T17:50:36+09:00
 - Agent / model: Codex / GPT-6
-- Branch / HEAD before checkpoint commit: `main` / `96842a6`
+- Branch / HEAD before checkpoint commit: `main` / `d373d09`
 - Last accepted task: Task 08 — Special props and dynamic lights
 - Current authorized task: Task 09 — Equippable sandbox tools only
-- Overall status: IN_PROGRESS
-- Pending user review: none
-- Recommended next task: Task 09 — Equippable sandbox tools (authorized)
+- Overall status: READY_FOR_REVIEW
+- Pending user review: Task 09 gameplay and tool feedback
+- Recommended next task: Task 10 — Soundscape and audio events after acceptance and authorization
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
@@ -31,7 +31,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 06 | Generic impact and damage | 05 | ACCEPTED |
 | 07 | Glass and vending machine | 06 | ACCEPTED |
 | 08 | Special props and lighting | 07 | ACCEPTED |
-| 09 | Equippable sandbox tools | 08 | IN_PROGRESS |
+| 09 | Equippable sandbox tools | 08 | READY_FOR_REVIEW |
 | 10 | Soundscape and audio events | 09 | NOT_STARTED |
 | 11 | State retention and full reset | 10 | NOT_STARTED |
 | 12 | Stress tests and release | 11 | NOT_STARTED |
@@ -41,11 +41,11 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | TypeScript, no diagnostics |
-| `npm.cmd test` | PASS | 28/28 in 11 files |
-| `npm.cmd run build` | PASS | Vite 455 ms, large chunk warning |
-| `npm.cmd run test:e2e` | PASS | Chromium 3/3 in 8.6 s including prop and lighting comparisons, terminal color warning |
+| `npm.cmd test` | PASS | 34/34 in 12 files |
+| `npm.cmd run build` | PASS | Vite 594 ms, large chunk warning |
+| `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 4/4 in 27.3 s, terminal color warning |
 | `git diff --cached --check` | PASS | Checked each commit |
-| Manual play | PENDING | Revised props and Task 08 steps below |
+| Manual play | PENDING | Task 09 steps below |
 
 ## Open issues / decisions
 
@@ -53,6 +53,15 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 09 — Equippable sandbox tools (2026-12-14T17:50:36+09:00)
+
+- Codex / GPT-6, main, clean start f7aa4ba. User accepted Task 08 and authorized Task 09 only (d01dd8c). READY_FOR_REVIEW.
+- Feature `51cb701`. `src/entities/tools.ts` and `src/worlds/corridor/descriptors.ts` add a shelf left of spawn at (-2.24, 0.91, 9.45). `src/engine/entities/types.ts`, `src/engine/interaction/grab.ts` and `equipment.ts` enforce exclusive ownership. The same entity and mesh move from shelf to overlay and back to dynamic play. A blocked drop keeps the tool equipped. Pausing retains equipment and prevents use. Reset restores both tools.
+- `src/engine/physics/impacts.ts` routes first-hit queries into existing component rules, deferred commands and marks. Bat uses close-range stylized contact and orb uses an instantaneous pulse. Both have unlimited uses with animation cooldowns. `src/engine/rendering/renderer.ts`, `toolView.ts`, `src/main.ts`, `src/ui/inputController.ts`, `src/ui/hud.ts`, `index.html` handle first-person poses, contact rings, Q, LMB and F3 equipped ID.
+- Tests `d373d09`. `npm.cmd test -- tests/equipment.test.ts` initially passed 5/5, then added repeat-use coverage. `npm.cmd run test:e2e -- equipment.spec.ts` passed 1/1. A rendering refactor left stale disposal references and initially failed typecheck, 25 unit tests and 3 browser tests. Corrected teardown to call the view disposer. Final results above.
+- Reviewed Chromium medium 900×600 screenshots under `test-results/equipment-*/` (rack.png, bat.png, pulse.png). Final equipment test took 10 s. Original assets recorded in ASSETS.md, no new dependencies.
+- Manual review pending. Launch `npm run dev`, look left and aim at the shelf. Q equips, LMB uses, Q drops. Try each tool on nearby props and glass, test a blocked drop against a wall, retrieve the tool, pause and reset. Confirm shelf restoration and F3 ownership. Task 10 awaits acceptance and authorization.
 
 ### Task 08 — Prop refinements (2026-12-14T17:38:12+09:00)
 
