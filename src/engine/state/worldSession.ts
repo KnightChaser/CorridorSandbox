@@ -184,7 +184,17 @@ export function createWorldSession(
     }
 
     glassEvents = [];
-    const propCtx: GlassContext = { rapier, world, scene, registry, impacts, play, events: glassEvents };
+    const sessionSeed = Math.floor(Math.random() * 0xffffffff) >>> 0;
+    const propCtx: GlassContext = {
+      rapier,
+      world,
+      scene,
+      registry,
+      impacts,
+      play,
+      events: glassEvents,
+      sessionSeed,
+    };
     for (const prop of descriptor.props) {
       spawnPropFromDescriptor(propCtx, prop);
     }
