@@ -119,6 +119,8 @@ it('retains old shell marks across instance batches until teardown', () => {
   for (let i = 0; i < 129; i++) marks.add(hit);
   expect(scene.children).toHaveLength(2);
   expect(scene.children[0]).toMatchObject({ count: 128 });
+  expect(marks.count()).toBe(129);
   marks.dispose();
+  expect(marks.count()).toBe(0);
   expect(scene.children).toHaveLength(0);
 });

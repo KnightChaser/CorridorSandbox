@@ -31,6 +31,7 @@ test('unlock once and reuse suspended ambience across muted reset', async ({ pag
   await expect(body).toHaveAttribute('data-audio', 'suspended');
   await page.locator('#mute').check();
   await page.locator('#reset-button').click();
+  await page.locator('#confirm-reset').click();
   await page.evaluate(() => delete document.body.dataset.effect);
   await resume.click();
   await expect(page.locator('#crosshair')).toBeVisible();
