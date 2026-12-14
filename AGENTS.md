@@ -4,7 +4,7 @@ These instructions apply to Codex, Antigravity/Gemini, and any replacement codin
 
 ## Before editing
 
-1. Read `docs/PROGRESS.md` (current checkpoint, blockers, next task) and `docs/SPECIFICATION.md` (global invariants and the authorized task section). Read only relevant source files and the linked decisions/tests; do not re-read the whole repository indiscriminately.
+1. Read `docs/PROGRESS.md` (current checkpoint, blockers, next task) and `docs/SPECIFICATION.md` (global invariants and the authorized task section). For Tasks 13–21 also read the global contract and authorized task in [the v1.1.0 specification](docs/SPECIFICATION-v1.1.0.md). Use the live progress file for status and preserve unresolved reviews across milestones. Read only relevant source files and the linked decisions/tests; do not re-read the whole repository indiscriminately.
 2. Inspect `git status --short`, `git log -5 --oneline`, the package scripts, and existing implementation. Preserve user/unrelated changes; never reset or clean them. Verify whether progress claims match the code. If documents conflict, the specification governs intended behavior; the working tree and actual test results govern what exists. Report conflicts and stop before incompatible changes.
 3. Execute only the explicitly authorized numbered task. If asked to continue, use the next eligible task in PROGRESS. If a prerequisite is missing, report it; do not silently implement a separate task. Small fixes necessary to the current task are permitted and must be reported.
 
