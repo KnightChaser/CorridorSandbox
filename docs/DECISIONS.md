@@ -17,3 +17,7 @@
 ## ADR-003 — Anchored vending cabinet and test-only impact panel (2026-12-14)
 
 The user requested partial crushing and slight backward movement after heavy impacts, and questioned retaining the orange test board in play. The cabinet remains anchored. A hit of at least 24 game impact points buckles the cosmetic front rails and rotates the casing and shelf colliders together by 0.04 radians around the rear foot over 0.34 seconds. This uses about 8 cm of the available 10 cm behind the case. The casing cannot slide or topple freely. The 10-point glass threshold still allows a lighter break without a lean. The Task 06 panel remains available to its deterministic tests only.
+
+## ADR-004 — Two-item shelf and bat arc (2026-12-14)
+
+The user requested only a long bat and one gun. Chose a fictional handgun silhouette from the two references, replacing the orb and its ID with handgun-01. Retained the existing abstract hit query and shared damage rules. The bat tip tracks the upper arc in the supplied sketch. Contact uses the current view at mid-swing, with pending contact cancelled on pause or drop.

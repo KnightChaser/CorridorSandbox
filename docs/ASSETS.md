@@ -23,3 +23,5 @@ Original procedural assets for Corridor Sandbox, CC0-1.0. No downloads or redist
 ## Task 09 equipment (2026-12-14)
 
 Original procedural shelf, stylized bat and fictional pulse orb in `src/entities/tools.ts`. Hit rings and first-person poses in `src/engine/rendering/toolView.ts`. CC0-1.0, no external assets or redistribution restrictions.
+
+Task 09 revision (2026-12-14). Replaced the orb with an original stylized game handgun (`src/entities/sidearm.ts`). Revised the long bat profile and shelf in `src/entities/tools.ts`. Original procedural geometry, CC0-1.0. The user sketch guided the swing arc only. No external models or textures.

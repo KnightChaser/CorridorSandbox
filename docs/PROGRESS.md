@@ -4,13 +4,13 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T17:50:36+09:00
+- Last updated: 2026-12-14T18:01:49+09:00
 - Agent / model: Codex / GPT-6
-- Branch / HEAD before checkpoint commit: `main` / `d373d09`
+- Branch / HEAD before checkpoint commit: `main` / `3adea0b`
 - Last accepted task: Task 08 — Special props and dynamic lights
-- Current authorized task: Task 09 — Equippable sandbox tools only
+- Current authorized task: Task 09 equipment revisions only
 - Overall status: READY_FOR_REVIEW
-- Pending user review: Task 09 gameplay and tool feedback
+- Pending user review: Long bat swing and handgun replacement
 - Recommended next task: Task 10 — Soundscape and audio events after acceptance and authorization
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
@@ -41,9 +41,9 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | TypeScript, no diagnostics |
-| `npm.cmd test` | PASS | 34/34 in 12 files |
-| `npm.cmd run build` | PASS | Vite 594 ms, large chunk warning |
-| `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 4/4 in 27.3 s, terminal color warning |
+| `npm.cmd test` | PASS | 36/36 in 12 files |
+| `npm.cmd run build` | PASS | Vite 645 ms, large chunk warning |
+| `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 5/5 in 41.8 s, terminal color warning |
 | `git diff --cached --check` | PASS | Checked each commit |
 | Manual play | PENDING | Task 09 steps below |
 
@@ -53,6 +53,14 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 09 — Equipment revisions (2026-12-14T18:01:49+09:00)
+
+- Codex / GPT-6, main, clean start 525cd4a. User requested a longer bat following the blue reference arc and one gun replacing the orb. READY_FOR_REVIEW.
+- `c001751` changed `src/entities/tools.ts`, `src/entities/sidearm.ts`, `src/engine/entities/types.ts`, `src/ui/hud.ts` and `index.html`. Longer tapered bat, taller rack and a fictional handgun with the existing sandbox interaction. See ADR-004 and ASSETS.md. No new dependencies.
+- `c49eae7` changed `src/engine/interaction/equipment.ts`, `grab.ts`, `src/engine/rendering/batSwing.ts`, `toolView.ts` and `renderer.ts`. A 0.66-second swing travels right to left with a high center and low recovery. Contact checks the live view at 38% of the cycle. Pause and drop cancel pending contact.
+- `3adea0b` updated `tests/equipment.test.ts` and `e2e/equipment.spec.ts`. Initial targeted `npm.cmd test -- tests/equipment.test.ts` passed 7/7. `npm.cmd run test:e2e -- equipment.spec.ts` passed 2/2. Added cancellation coverage and reran the full suite above. Reviewed Chromium medium shelf and equipped views at 900×600 and six swing frames at 960×540 in `test-results/equipment-*/`. Projection assertions cover 3:2, 16:9 and 21:9.
+- Manual review pending. Run `npm run dev`, turn left at spawn, equip with Q and check the LMB sweep against the blue sketch, then drop and inspect the second item. Reset and confirm both return to the shelf. Task 10 remains unauthorized.
 
 ### Task 09 — Equippable sandbox tools (2026-12-14T17:50:36+09:00)
 
