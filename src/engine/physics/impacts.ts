@@ -1,4 +1,9 @@
 import type { Samples } from '../diagnostics/samples';
+import {
+  createDamageSystem,
+  type DamageProfile,
+  type DamageTransitionHandler,
+} from '../damage/damageSystem';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { EntityRegistry } from '../entities/registry';
 import type { EntityRecord } from '../entities/types';
@@ -33,12 +38,22 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
   const history: ImpactEvent[] = [];
   const cooldown = new Map<string, { until: number; severity: number }>();
   const rules = new WeakMap<EntityRecord, Map<string, DamageRule>>();
+  const damage = createDamageSystem();
   let tick = 0;
 
   function bind(entity: EntityRecord, component: string, rule: DamageRule) {
     const components = rules.get(entity) ?? new Map<string, DamageRule>();
     components.set(component, rule);
     rules.set(entity, components);
+  }
+
+  function bindCumulative(
+    entity: EntityRecord,
+    component: string,
+    profile: DamageProfile,
+    onTransition?: DamageTransitionHandler,
+  ) {
+    damage.bind(entity, component, profile, onTransition);
   }
 
   function route(event: ImpactEvent, collider: RAPIER.Collider) {
@@ -49,14 +64,22 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
     if (!target) return;
     const components = rules.get(target);
     const rule = components?.get(event.component);
-    if (!rule || event.severity < rule.threshold) return;
-    mutations.enqueue(() => {
-      // Another command may have removed or replaced this component.
-      if (registry.get(target.id) !== target || !collider.isValid() ||
-          components?.get(event.component) !== rule) return;
-      components.delete(event.component);
-      rule.apply(event);
-    });
+    if (rule && event.severity >= rule.threshold) {
+      mutations.enqueue(() => {
+        // Another command may have removed or replaced this component.
+        if (registry.get(target.id) !== target || !collider.isValid() ||
+            components?.get(event.component) !== rule) return;
+        components.delete(event.component);
+        rule.apply(event);
+      });
+    }
+
+    if (damage.getState(target, event.component) && event.severity >= damage.getMinThreshold(target, event.component)) {
+      mutations.enqueue(() => {
+        if (registry.get(target.id) !== target || !collider.isValid()) return;
+        damage.evaluate(target, event.component, event);
+      });
+    }
   }
 
   function step(samples?: Samples) {
@@ -91,7 +114,8 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
         if ((strongest.get(key)?.event.severity ?? 0) >= severity) return;
         const previous = cooldown.get(key);
         // A light tap must never mask a later threshold crossing.
-        const threshold = rules.get(target)?.get(component)?.threshold ?? Infinity;
+        const legacyThreshold = rules.get(target)?.get(component)?.threshold ?? Infinity;
+        const threshold = Math.min(legacyThreshold, damage.getMinThreshold(target, component));
         if (previous && !(previous.severity < threshold && severity >= threshold)) return;
         world.contactPair(to, from, (manifold, flipped) => {
           if (!manifold.numSolverContacts() || strongest.get(key)?.event.severity === severity) return;
@@ -128,5 +152,14 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
       point, normal, severity, tick }, collider);
   }
 
-  return { debugImpact: import.meta.env.DEV ? route : undefined, bind, step, toolHit, history: (): readonly ImpactEvent[] => history, dispose: () => queue.free() };
+  return {
+    debugImpact: import.meta.env.DEV ? route : undefined,
+    bind,
+    bindCumulative,
+    getDamageState: damage.getState,
+    step,
+    toolHit,
+    history: (): readonly ImpactEvent[] => history,
+    dispose: () => queue.free(),
+  };
 }
