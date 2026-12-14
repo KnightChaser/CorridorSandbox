@@ -12,6 +12,7 @@ describe('Corridor mandatory prop inventory', () => {
 
     const countByKind = (kind: string): number => all.filter((e) => e.kind === kind).length;
 
+    expect(countByKind('test-panel')).toBe(0);
     expect(countByKind('chair')).toBe(3);
     expect(countByKind('trash-bin')).toBe(2);
     expect(countByKind('extinguisher')).toBe(1);

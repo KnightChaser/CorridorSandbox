@@ -15,7 +15,7 @@ async function setup(kind: 'chair' | 'extinguisher', z = -8) {
   const session = createWorldSession(rapier, null, {
     ...CORRIDOR_WORLD_DESCRIPTOR,
     props: [
-      ...CORRIDOR_WORLD_DESCRIPTOR.props.filter(prop => prop.kind === 'test-panel'),
+      { id: 'panel-01', kind: 'test-panel', position: { x: -2.38, y: 1.45, z: -8.0 } },
       { id: 'source', kind, position: { x: 0.2, y: kind === 'chair' ? 1 : 1.45, z } },
     ],
   });
