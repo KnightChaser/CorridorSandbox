@@ -23,7 +23,7 @@ export interface EntityRecord {
   readonly kind: string;
   damageState: EntityDamageState;
   mobilityState: EntityMobilityState;
-  tool?: 'bat' | 'pulse';
+  tool?: 'bat' | 'handgun';
   door?: { angle: number; opening: boolean; toggle: () => void };
   parentId?: string;
   readonly children: Set<string>;

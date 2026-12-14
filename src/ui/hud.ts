@@ -54,8 +54,8 @@ export function createHud(
       let hint = '';
       if (heldId) hint = 'E Drop  ·  RMB Throw';
       else if (equippedId) hint = blocked ? 'Move to clear space  ·  Q Retry drop'
-        : 'LMB ' + (equippedId.startsWith('bat') ? 'Swing' : 'Pulse') + '  ·  Q Drop';
-      else if (kind === 'bat' || kind === 'pulse') hint = 'Q Equip ' + (kind === 'bat' ? 'bat' : 'pulse orb');
+        : 'LMB ' + (equippedId.startsWith('bat') ? 'Swing' : 'Fire') + '  ·  Q Drop';
+      else if (kind === 'bat' || kind === 'handgun') hint = 'Q Equip ' + (kind === 'bat' ? 'bat' : 'handgun');
       else if (kind === 'door') hint = 'E Open / close door';
       else if (kind) hint = 'E Pick up ' + kind.replace('-', ' ');
       if (crosshairEl.dataset.hint !== hint) crosshairEl.dataset.hint = hint;
