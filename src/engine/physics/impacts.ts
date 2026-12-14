@@ -123,5 +123,5 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
       point, normal, severity, tick }, collider);
   }
 
-  return { bind, step, toolHit, history: (): readonly ImpactEvent[] => history, dispose: () => queue.free() };
+  return { debugImpact: import.meta.env.DEV ? route : undefined, bind, step, toolHit, history: (): readonly ImpactEvent[] => history, dispose: () => queue.free() };
 }

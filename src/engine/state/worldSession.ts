@@ -30,6 +30,8 @@ import { CORRIDOR_LIGHT_ZONES } from '../rendering/lighting';
 
 export interface WorldSession {
   getWorld: () => RAPIER.World;
+  debugImpact?: ReturnType<typeof createImpacts>['debugImpact'];
+  getLighting: () => CorridorGrayboxHandle['lighting'] | undefined;
   getRegistry: () => EntityRegistry;
   getMutationQueue: () => MutationQueue;
   toggleFlashlight: () => void;
@@ -295,6 +297,8 @@ export function createWorldSession(
 
   return {
     getWorld: () => world,
+    get debugImpact() { return impacts.debugImpact; },
+    getLighting: () => corridorHandle?.lighting,
     getRegistry: () => registry,
     getMutationQueue: () => mutationQueue,
     getGrab: () => grab,
