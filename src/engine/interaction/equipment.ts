@@ -76,6 +76,7 @@ export function createEquipment(rapier: typeof RAPIER, world: RAPIER.World, regi
     duration = cooldown = bat ? 0.66 : 0.28;
     if (bat) pendingSwing = true;
     else interact(view);
+    return bat ? 'swing' : 'pop';
   }
 
   function interact(view: View) {

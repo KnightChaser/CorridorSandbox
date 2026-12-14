@@ -1,3 +1,4 @@
+import type { Play } from '../audio/routing';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { EntityRegistry } from '../entities/registry';
@@ -17,6 +18,7 @@ export interface GlassContext {
   registry: EntityRegistry;
   scene: THREE.Scene | null;
   impacts: ReturnType<typeof createImpacts>;
+  play?: Play;
   events: GlassBreakEvent[];
 }
 
@@ -36,6 +38,7 @@ export function bindGlass(ctx: GlassContext, pane: EntityRecord, onBreak?: (impa
     pane.damageState = 'broken';
     const shardCount = fracture(ctx, pane.id, center, half);
     onBreak?.(impact);
+    ctx.play?.('glass', impact.point);
     ctx.events.push({ type: 'glass-break', impact, shardCount });
   };
   ctx.impacts.bind(pane, 'glass', { threshold: BREAK_THRESHOLD, apply: breakPane });

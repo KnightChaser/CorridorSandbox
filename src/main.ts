@@ -1,4 +1,5 @@
 import './style.css';
+import { createAudio } from './engine/audio/sound';
 import { initRapier } from './engine/physics/rapier';
 import { createFixedStepRunner } from './engine/physics/fixedStep';
 import { createRenderer } from './engine/rendering/renderer';
@@ -38,7 +39,13 @@ async function bootstrap(): Promise<void> {
   try {
     const rapier = await initRapier();
     const rendererHandle = createRenderer(canvas);
-    const session = createWorldSession(rapier, rendererHandle.scene, CORRIDOR_WORLD_DESCRIPTOR);
+    const audio = createAudio();
+    const volume = document.querySelector<HTMLInputElement>('#volume')!;
+    const mute = document.querySelector<HTMLInputElement>('#mute')!;
+    const updateVolume = () => audio.volume(mute.checked ? 0 : volume.valueAsNumber);
+    volume.oninput = mute.onchange = updateVolume;
+    updateVolume();
+    const session = createWorldSession(rapier, rendererHandle.scene, CORRIDOR_WORLD_DESCRIPTOR, audio.play);
     const colliderDebug = createColliderDebugView(rendererHandle.scene);
     const fixedStep = createFixedStepRunner(
       CORRIDOR_WORLD_DESCRIPTOR.simulation.fixedStepSeconds,
@@ -57,6 +64,7 @@ async function bootstrap(): Promise<void> {
       rendererHandle.camera.rotation.order = 'YXZ';
       rendererHandle.camera.rotation.y = state.yaw;
       rendererHandle.camera.rotation.x = state.pitch;
+      audio.listen(rendererHandle.camera);
     };
 
     const hud = createHud(
@@ -65,7 +73,7 @@ async function bootstrap(): Promise<void> {
       resumeButtonEl,
       resetButtonEl,
       debugHudEl,
-      () => input.requestLock(),
+      () => { audio.unlock(); input.requestLock(); },
       () => {
         session.reset();
         fixedStep.resetAccumulator();
@@ -76,7 +84,10 @@ async function bootstrap(): Promise<void> {
     const input = createInputController({
       canvas,
       onFlashlight: () => {
-        if (!paused) session.toggleFlashlight();
+        if (!paused) {
+          session.toggleFlashlight();
+          audio.play('click');
+        }
       },
       onEquip: () => {
         if (!paused) session.getGrab().equip(session.getPlayer().getState());
@@ -95,6 +106,7 @@ async function bootstrap(): Promise<void> {
       onToggleColliderDebug: () => colliderDebug.toggle(),
       onPauseChange: (nextPaused) => {
         paused = nextPaused;
+        audio.pause(paused);
         session.getGrab().pause(paused);
         if (paused) session.getGrab().release();
         fixedStep.resetAccumulator();
@@ -158,6 +170,8 @@ async function bootstrap(): Promise<void> {
       disposed = true;
       window.cancelAnimationFrame(rafId);
       input.dispose();
+      volume.oninput = mute.onchange = null;
+      audio.dispose();
       hud.dispose();
       colliderDebug.dispose();
       session.dispose();

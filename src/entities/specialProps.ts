@@ -7,7 +7,7 @@ import { CollisionGroup, packCollisionGroups } from '../engine/physics/collision
 
 const limits = { mount: 14, screen: 9, light: 7, bin: 12 };
 
-function doorMotion({ world }: GlassContext, entity: EntityRecord) {
+function doorMotion({ world, play }: GlassContext, entity: EntityRecord) {
   const body = entity.physics!.body!;
   const leaf = entity.physics!.colliders[0];
   const closed = body.translation();
@@ -30,6 +30,8 @@ function doorMotion({ world }: GlassContext, entity: EntityRecord) {
     }
     body.setNextKinematicTranslation({ x, y: closed.y, z });
     body.setNextKinematicRotation(rotation);
+    if (state.angle === 0) play?.('open', leaf.translation());
+    if (angle === 0) play?.('close', leaf.translation());
     state.angle = angle;
   };
 }
@@ -133,6 +135,7 @@ export function createSpecialProps(ctx: GlassContext, lighting?: CorridorLightin
             fixture.diffuserMesh.visible = false;
           }
           const center = entity.physics!.colliders[0].translation();
+          ctx.play?.('failure', center);
           debris(ctx, entity, 'diffuser-fragment', Array.from({ length: 8 }, (_, i) =>
             new THREE.Vector3(center.x + (i % 2 ? 0.092 : -0.092), center.y - 0.105,
               center.z + (Math.floor(i / 2) - 1.5) * 0.3)));
@@ -144,6 +147,7 @@ export function createSpecialProps(ctx: GlassContext, lighting?: CorridorLightin
         function spill() {
           if (spilled || !body?.isValid()) return;
           spilled = true;
+          ctx.play?.('spill', body.translation());
           const contents = object?.getObjectByName('contents');
           if (contents) contents.visible = false;
           const rotation = new THREE.Quaternion().copy(body.rotation());

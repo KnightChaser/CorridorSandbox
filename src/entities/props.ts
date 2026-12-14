@@ -737,6 +737,7 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
     housing.damageState = 'damaged';
     details?.crush(hit.point.y - position.y);
   }
+  const falling = new Set<RAPIER.RigidBody>();
   const shatter = bindGlass(ctx, glass, hit => {
     crush(hit);
     details?.powerOff();
@@ -748,6 +749,7 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
     for (const item of items) {
       const entity = registry.get(item.id);
       if (!entity || !item.body.isValid()) continue;
+      falling.add(item.body);
       item.body.setBodyType(rapier.RigidBodyType.Dynamic, true);
       entity.mobilityState = 'dynamic';
     }
@@ -761,6 +763,16 @@ export function spawnVendingMachine(ctx: GlassContext, id: string, position: Vec
   });
 
   return (dt: number) => {
+    // Combine cans reaching the floor together into one clatter per step.
+    let landing;
+    for (const body of falling) {
+      if (!body.isValid() || body.isSleeping()) falling.delete(body);
+      else if (body.translation().y < 0.09) {
+        falling.delete(body);
+        landing = body.translation();
+      }
+    }
+    if (landing) ctx.play?.('tin', landing, 0.32);
     if (housing.damageState !== 'damaged' || elapsed >= 0.34 || !cabinet.isValid()) return;
     elapsed = Math.min(0.34, elapsed + dt);
     const t = elapsed / 0.34;

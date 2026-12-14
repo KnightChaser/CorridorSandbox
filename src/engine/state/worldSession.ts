@@ -1,3 +1,4 @@
+import { createSoundRouter, type Play } from '../audio/routing';
 import { spawnToolRack } from '../../entities/tools';
 import { createSpecialProps } from '../../entities/specialProps';
 import type { GlassBreakEvent, GlassContext } from '../destruction/glass';
@@ -117,6 +118,7 @@ export function createWorldSession(
   rapier: typeof RAPIER,
   scene: THREE.Scene | null,
   descriptor: WorldDescriptor,
+  play: Play = () => {},
 ): WorldSession {
   let world: RAPIER.World;
   let registry: EntityRegistry;
@@ -126,6 +128,7 @@ export function createWorldSession(
   let special: ReturnType<typeof createSpecialProps>;
   let flashlight: THREE.SpotLight;
   let glassEvents: GlassBreakEvent[];
+  let sounds: ReturnType<typeof createSoundRouter>;
   let impacts: ReturnType<typeof createImpacts>;
   let marks: ReturnType<typeof createImpactMarks>;
   let grab: ReturnType<typeof createGrabController>;
@@ -137,7 +140,11 @@ export function createWorldSession(
     registry = createEntityRegistry();
     mutationQueue = createMutationQueue();
     marks = createImpactMarks(scene);
-    impacts = createImpacts(rapier, world, registry, mutationQueue, marks.add);
+    sounds = createSoundRouter(play, id => registry.get(id)?.kind);
+    impacts = createImpacts(rapier, world, registry, mutationQueue, event => {
+      marks.add(event);
+      sounds.impact(event);
+    });
 
     let shellColliders: RAPIER.Collider[];
     if (scene) {
@@ -164,7 +171,7 @@ export function createWorldSession(
       }
     });
 
-    grab = createGrabController(rapier, world, registry, impacts, scene);
+    grab = createGrabController(rapier, world, registry, impacts, scene, play);
     player = createPlayerController(rapier, world, descriptor.corridor.spawn.position);
 
     for (const fixture of descriptor.fixtures) {
@@ -172,7 +179,7 @@ export function createWorldSession(
     }
 
     glassEvents = [];
-    const propCtx: GlassContext = { rapier, world, scene, registry, impacts, events: glassEvents };
+    const propCtx: GlassContext = { rapier, world, scene, registry, impacts, play, events: glassEvents };
     for (const prop of descriptor.props) {
       spawnPropFromDescriptor(propCtx, prop);
     }
@@ -302,6 +309,7 @@ export function createWorldSession(
       impacts.step();
       mutationQueue.flush();
       special.afterStep(dt);
+      sounds.walk(player.getState());
       syncRender();
     },
     reset: () => {

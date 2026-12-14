@@ -1,3 +1,4 @@
+import type { Play } from '../audio/routing';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three';
 import type { EntityRegistry } from '../entities/registry';
@@ -8,7 +9,7 @@ import type { Scene } from 'three';
 import { CollisionGroup, packCollisionGroups } from '../physics/collisionGroups';
 
 export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World, registry: EntityRegistry,
-  impacts: ReturnType<typeof createImpacts>, scene: Scene | null) {
+  impacts: ReturnType<typeof createImpacts>, scene: Scene | null, play: Play = () => {}) {
   const equipment = createEquipment(rapier, world, registry, impacts, scene);
   let held: EntityRecord | undefined;
   const query = packCollisionGroups(CollisionGroup.ALL, CollisionGroup.WORLD | CollisionGroup.PROP);
@@ -35,6 +36,7 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
     for (const col of entity.physics!.colliders) {
       if (col.isValid()) col.setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL));
     }
+    play(throwView ? 'swing' : 'tap', body.translation());
     body.setGravityScale(1, true);
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     body.enableCcd(!!throwView);
@@ -50,6 +52,7 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
     if (!entity || !body) return;
     if (entity.mobilityState === 'mounted') body.setBodyType(rapier.RigidBodyType.Dynamic, true);
     held = entity;
+    play('pickup', body.translation());
     entity.mobilityState = 'held';
     for (const col of entity.physics!.colliders) {
       col.setCollisionGroups(packCollisionGroups(CollisionGroup.HELD, CollisionGroup.ALL));
@@ -83,9 +86,16 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
   return {
     target, toggle, release, step, heldId: () => held?.id,
     equip(view: View) {
-      if (!held) equipment.toggle(view, target(view));
+      if (held) return;
+      const before = equipment.id();
+      equipment.toggle(view, target(view));
+      if (equipment.id() !== before) play(before ? 'tap' : 'pickup');
     },
-    use: equipment.use, equippedId: equipment.id, overlay: equipment.layer,
+    use(view: View) {
+      const cue = equipment.use(view);
+      if (cue) play(cue);
+    },
+    equippedId: equipment.id, overlay: equipment.layer,
     dropBlocked: equipment.blocked, pause: equipment.pause, dispose: equipment.dispose,
   };
 }
