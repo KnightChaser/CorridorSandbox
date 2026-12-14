@@ -4,14 +4,14 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T18:22:46+09:00
+- Last updated: 2026-12-14T18:33:02+09:00
 - Agent / model: Codex / GPT-6
-- Branch / HEAD before checkpoint commit: `main` / `dec6bee`
-- Last accepted task: Task 09 — Equippable sandbox tools
-- Current authorized task: Task 11 — State retention and full reset only
+- Branch / HEAD before checkpoint commit: `main` / `1d801a3`
+- Last accepted task: Task 11 — State retention and full reset
+- Current authorized task: Task 12 — Short stress test and v1.0.0 source release
 - Overall status: READY_FOR_REVIEW
-- Pending user review: Task 11 walkthrough. Task 10 audio polish deferred by user.
-- Recommended next task: Task 12 only after review and authorization
+- Pending user review: Task 12 on hardware. Audio polish remains deferred.
+- Recommended next task: None scheduled. Await release feedback.
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
@@ -33,8 +33,8 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 08 | Special props and lighting | 07 | ACCEPTED |
 | 09 | Equippable sandbox tools | 08 | ACCEPTED |
 | 10 | Soundscape and audio events | 09 | READY_FOR_REVIEW |
-| 11 | State retention and full reset | 10 | READY_FOR_REVIEW |
-| 12 | Stress tests and release | 11 | NOT_STARTED |
+| 11 | State retention and full reset | 10 | ACCEPTED |
+| 12 | Stress tests and release | 11 | READY_FOR_REVIEW |
 
 ## Latest validation
 
@@ -42,10 +42,10 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | TypeScript, no diagnostics |
 | `npm.cmd test` | PASS | 40/40 in 13 files |
-| `npm.cmd run build` | PASS | Vite 338 ms, large chunk warning |
-| `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 7/7 in 1.2 min, terminal color warning |
+| `npm.cmd run build` | PASS | Vite 734 ms, large chunk warning |
+| `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 8/8 in 2.3 min, terminal color warning |
 | `git diff --cached --check` | PASS | Checked each commit |
-| Manual play | PENDING | Task 11 walkthrough below |
+| Manual play | PENDING | User verified normal play through Task 11. Hardware performance pending |
 
 ## Open issues / decisions
 
@@ -55,6 +55,15 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 12 — v1.0.0 source release (2026-12-14T18:33:02+09:00)
+
+- Codex / GPT-6 on main from clean 7379f5a. User verified Task 11, requested brief stress testing and authorized publishing v1.0.0 source. No new dependencies. No deployment. README documents controls, build, limits and credits.
+- 5ab31ca added live quality and look speed in index.html, main, lighting, renderer and HUD with F3 counters. f598155 skips shadows on broken fixtures and tests the preset change. 18d4a8b added e2e/stress.spec.ts and development impact routing in impacts and worldSession. 784c9d2 fixed relative audio URLs only. 1d801a3 set the package and lockfile version.
+- Windows 11 x64, Chromium 160.0.8195.19, ANGLE Vulkan SwiftShader CPU rendering. Development build, 1920×1080 Medium, stationary view with flashlight, seven broken panes, bins spilled, fixtures broken, clock, TV and frames detached, vending stock released. At least 60 loose bodies explicitly woken per frame. Short run by request replaces the ten-minute soak.
+- Initial npm.cmd run test:e2e -- stress.spec.ts --workers=1 passed. 15.23 s, 24 frames, 120 simulation steps. Median/p95 frame 666.6/699.9 ms, step 8.6/12.8 ms including synchronization, 240 dropped steps, 670 draw calls, 42330 triangles. All 316 loose objects retained, at least 209 awake.
+- Final run in the full suite above. 15.10 s, 25 frames, 125 steps. Median/p95 frame 616.7/683.4 ms, step 9.0/13.7 ms, 250 dropped steps, 595 calls, 26842 triangles. Missed 30 FPS on software rendering, no GPU throughput claim. 316/316 loose objects retained, at least 205 awake. 370 entities, 327 dynamic bodies, 421 colliders, 170 geometries and 32 textures. All ten resets restored 78 entities, 32 fixed and 5 dynamic bodies, 136 colliders and 145 geometries/32 textures. These are renderer counts, not byte measurements. No page errors.
+- Preview smoke via Vite preview() and Playwright Chromium on port 4173 with /?stress checked ready, Play, no console/page errors and no development API. Build output stays untracked. Hardware walkthrough pending. Run npm run preview after building, switch quality presets and check F3 while moving through the damaged scene. Sound quality remains ISSUE-002.
 
 ### Task 11 — State retention and full reset (2026-12-14T18:22:46+09:00)
 
