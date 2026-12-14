@@ -4,14 +4,14 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T18:01:49+09:00
+- Last updated: 2026-12-14T18:12:43+09:00
 - Agent / model: Codex / GPT-6
-- Branch / HEAD before checkpoint commit: `main` / `3adea0b`
+- Branch / HEAD before checkpoint commit: `main` / `2a38ddb`
 - Last accepted task: Task 09 — Equippable sandbox tools
 - Current authorized task: Task 10 — Soundscape and audio events only
-- Overall status: IN_PROGRESS
-- Pending user review: none
-- Recommended next task: Task 10 — Soundscape and audio events (authorized)
+- Overall status: READY_FOR_REVIEW
+- Pending user review: Task 10 listening check
+- Recommended next task: Task 11 only after review and authorization
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
@@ -32,7 +32,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 07 | Glass and vending machine | 06 | ACCEPTED |
 | 08 | Special props and lighting | 07 | ACCEPTED |
 | 09 | Equippable sandbox tools | 08 | ACCEPTED |
-| 10 | Soundscape and audio events | 09 | IN_PROGRESS |
+| 10 | Soundscape and audio events | 09 | READY_FOR_REVIEW |
 | 11 | State retention and full reset | 10 | NOT_STARTED |
 | 12 | Stress tests and release | 11 | NOT_STARTED |
 
@@ -41,11 +41,11 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | TypeScript, no diagnostics |
-| `npm.cmd test` | PASS | 36/36 in 12 files |
-| `npm.cmd run build` | PASS | Vite 645 ms, large chunk warning |
-| `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 5/5 in 41.8 s, terminal color warning |
+| `npm.cmd test` | PASS | 39/39 in 13 files |
+| `npm.cmd run build` | PASS | Vite 626 ms, large chunk warning |
+| `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 7/7 in 1.2 min, terminal color warning |
 | `git diff --cached --check` | PASS | Checked each commit |
-| Manual play | PENDING | Task 09 steps below |
+| Manual play | PENDING | Task 10 listening steps below |
 
 ## Open issues / decisions
 
@@ -53,6 +53,14 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 10 — Soundscape and audio events (2026-12-14T18:12:43+09:00)
+
+- Codex / GPT-6 on main, clean start 27a800f. a540dda recorded Task 09 acceptance and authorization. READY_FOR_REVIEW. No new dependencies.
+- 335077c added 19 CC0 clips under public/audio and provenance in docs/ASSETS.md. 6c9ab2b added src/engine/audio/routing.ts and sound.ts, controls in index.html and src/main.ts, and cues in worldSession, glass, equipment, grab, props and specialProps.
+- Play unlocks a single context. Pause suspends the hum and stops effects before reset. Camera orientation and position drive spatial playback. Grounded distance controls footsteps. Contacts below 3 points and repeats within 14 ticks are filtered. Eight contact slots share a twelve-effect budget. Can clatter uses floor proximity. Missing clips use simpler synthesized cues. No Web Audio means silent play.
+- 2a38ddb added tests/audio.test.ts and e2e/audio.spec.ts. Full commands and results above. Chromium verified gesture unlock, suspend, mute, reset, single ambience and silent gameplay fallback. Sound quality and direction remain unverified.
+- Run npm run dev, click Play with headphones, walk then stop against a wall. Turn and move away from falling cans or a swinging door. Check direction, distance, quiet settling, glass, bin spills, light failure, tools and flashlight. Press Esc, adjust volume, mute, reset and resume. Unmute and confirm a single hum returns. Await user feedback before Task 11.
 
 ### Task 09 — Equipment revisions (2026-12-14T18:01:49+09:00)
 
