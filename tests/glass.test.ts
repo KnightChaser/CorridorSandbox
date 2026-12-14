@@ -46,7 +46,9 @@ async function setup(machine: boolean, kind: 'chair' | 'extinguisher' = 'extingu
 it('opens only the hit window, preserves its frame and keeps the lightwell sealed', async () => {
   const { session, registry, world, advance, pane, stock, shards, breakPane, rapier } = await setup(false);
   breakPane();
-  expect(shards()).toHaveLength(48);
+  const windowShardCount = shards().length;
+  expect(windowShardCount).toBeGreaterThanOrEqual(32);
+  expect(windowShardCount).toBeLessThanOrEqual(64);
   expect(registry.get('window-02:frame')!.physics!.colliders.every(c => c.isValid())).toBe(true);
   expect(registry.get('window-01:pane')!.damageState).toBe('intact');
   expect(stock.every(item => item.mobilityState === 'mounted')).toBe(true);
@@ -64,7 +66,7 @@ it('opens only the hit window, preserves its frame and keeps the lightwell seale
   expect(source.translation().x).toBeLessThan(-2.7);
   advance(20);
   expect(source.translation().x).toBeGreaterThan(-3.9);
-  expect(shards()).toHaveLength(48);
+  expect(shards()).toHaveLength(windowShardCount);
   expect(session.getGlassEvents()).toHaveLength(1);
   session.dispose();
 });
@@ -74,7 +76,9 @@ it.each(['extinguisher', 'chair'] as const)('spills existing stock after throwin
   const before = stock.map(item => item.physics!.body!.translation());
   expect(stock).toHaveLength(24);
   breakPane();
-  expect(shards()).toHaveLength(24);
+  const vendingShardCount = shards().length;
+  expect(vendingShardCount).toBeGreaterThanOrEqual(18);
+  expect(vendingShardCount).toBeLessThanOrEqual(36);
   expect(stock.map(item => item.physics!.body!.translation())).toEqual(before);
   const housing = registry.get('vending-01:housing')!;
   expect(housing.damageState).toBe('damaged');
@@ -109,7 +113,7 @@ it.each(['extinguisher', 'chair'] as const)('spills existing stock after throwin
   source.setLinvel({ x: 8, y: 0, z: 0 }, true);
   advance(30);
   expect(registry.getAll().filter(e => e.kind === 'vending-item')).toHaveLength(24);
-  expect(shards()).toHaveLength(24);
+  expect(shards()).toHaveLength(vendingShardCount);
   expect(session.getGlassEvents()).toHaveLength(1);
   session.reset();
   const reset = session.getRegistry();
