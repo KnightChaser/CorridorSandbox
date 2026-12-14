@@ -60,7 +60,7 @@ export function createGrabController(rapier: typeof RAPIER, world: RAPIER.World,
   }
 
   function step(view: View, dt: number) {
-    equipment.step(dt);
+    equipment.step(dt, view);
     if (!held) return;
     const body = held.physics?.body;
     if (!body?.isValid() || registry.get(held.id) !== held || held.mobilityState !== 'held' ||

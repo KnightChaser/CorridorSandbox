@@ -60,6 +60,7 @@ export function createRenderer(
     render: (overlay) => {
       renderer.render(scene, camera);
       if (!overlay) return;
+      overlay.userData.aspect = camera.aspect;
       overlayCamera.aspect = camera.aspect;
       overlayCamera.updateProjectionMatrix();
       renderer.autoClear = false;

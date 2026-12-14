@@ -20,6 +20,7 @@ export function createEquipment(rapier: typeof RAPIER, world: RAPIER.World, regi
   let cooldown = 0;
   let duration = 0;
   let blocked = false;
+  let pendingSwing = false;
   const query = packCollisionGroups(CollisionGroup.ALL, CollisionGroup.ALL & ~CollisionGroup.PLAYER);
   const visuals = createToolView(scene);
 
@@ -63,6 +64,7 @@ export function createEquipment(rapier: typeof RAPIER, world: RAPIER.World, regi
       scene?.add(obj);
     }
     active = undefined;
+    pendingSwing = false;
     blocked = false;
     visuals.clear();
     cooldown = 0;
@@ -71,7 +73,14 @@ export function createEquipment(rapier: typeof RAPIER, world: RAPIER.World, regi
   function use(view: View) {
     if (paused || !active || cooldown > 0 || !active.physics?.body?.isValid()) return;
     const bat = active.tool === 'bat';
-    duration = cooldown = bat ? 0.42 : 0.28;
+    duration = cooldown = bat ? 0.66 : 0.28;
+    if (bat) pendingSwing = true;
+    else interact(view);
+  }
+
+  function interact(view: View) {
+    if (!active?.physics?.body?.isValid()) return;
+    const bat = active.tool === 'bat';
     const direction = forward(view);
     const ray = new rapier.Ray(view.eyePosition, direction);
     const hit = world.castRayAndGetNormal(ray, bat ? 1.85 : 28, true, undefined, query,
@@ -91,17 +100,25 @@ export function createEquipment(rapier: typeof RAPIER, world: RAPIER.World, regi
     id: () => active?.id,
     layer: () => active ? visuals.overlay : undefined,
     blocked: () => blocked,
-    pause(value: boolean) { paused = value; },
-    step(dt: number) {
+    pause(value: boolean) {
+      paused = value;
+      if (value) pendingSwing = false;
+    },
+    step(dt: number, view: View) {
       if (paused || !active) return;
       if (registry.get(active.id) !== active || !active.physics?.body?.isValid()) {
         active = undefined;
+        pendingSwing = false;
         visuals.clear();
         cooldown = 0;
         blocked = false;
         return;
       }
       cooldown = Math.max(0, cooldown - dt);
+      if (pendingSwing && cooldown <= duration * 0.62) {
+        interact(view);
+        pendingSwing = false;
+      }
       visuals.pose(active, cooldown, duration);
     },
     dispose() {
