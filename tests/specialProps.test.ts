@@ -69,6 +69,13 @@ it('shatters only the struck cover and leaves its backing grabbable', async () =
 
 it('spills litter once when tilted and clears it on reset', async () => {
   const { session, get, advance } = await setup();
+  const rapier = await initRapier();
+  const world = session.getWorld();
+  const probe = world.createRigidBody(rapier.RigidBodyDesc.dynamic().setTranslation(2, 0.95, 1.8));
+  world.createCollider(rapier.ColliderDesc.ball(0.045).setMass(0.01), probe);
+  advance(60);
+  expect(probe.translation().y).toBeCloseTo(0.075, 2);
+  world.removeRigidBody(probe);
   const bin = get('bin-01');
   bin.physics!.body!.setRotation({ x: 1, y: 0, z: 0, w: 0 }, true);
   bin.physics!.body!.setTranslation({ x: 1, y: 1.5, z: 2 }, true);
@@ -88,6 +95,9 @@ it('darkens only one fixture and resets its fragments and flashlight', async () 
   source.setLinvel({ x: 0, y: 8, z: 0 }, true);
   advance(15);
   expect(light('04').intensity).toBe(0);
+  const tubes = scene.getObjectByName('light-fixture-04-diffuser')!;
+  expect(tubes.children).toHaveLength(2);
+  expect(tubes.visible).toBe(false);
   expect(light('03').intensity).toBeGreaterThan(0);
   expect(get('light-fixture-04').children.size).toBe(8);
   session.toggleFlashlight();

@@ -1,3 +1,4 @@
+import { makeScrap, scraps } from './litter';
 import { bindGlass, type GlassContext } from '../engine/destruction/glass';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
@@ -137,14 +138,18 @@ export function spawnTrashBin(ctx: PropSpawnContext, id: string, position: Vec3)
   const body = world.createRigidBody(
     rapier.RigidBodyDesc.dynamic().setTranslation(position.x, position.y, position.z),
   );
-  const col = world.createCollider(
-    rapier.ColliderDesc.cylinder(0.32, 0.21)
-      .setTranslation(0, 0.32, 0)
-      .setMass(3.5)
-      .setFriction(0.65)
-      .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
-    body,
-  );
+  const mask = packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL);
+  const bottom = rapier.ColliderDesc.cylinder(0.015, 0.18).setTranslation(0, 0.015, 0).setMass(1.1);
+  const colliders = [world.createCollider(bottom.setCollisionGroups(mask).setFriction(0.7), body)];
+  // Tangential plates approximate the taper and leave the mouth open.
+  for (let i = 0; i < 16; i++) {
+    const angle = i * Math.PI / 8;
+    const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.046, angle, 0, 'YXZ'));
+    const plate = rapier.ColliderDesc.cuboid(0.041, 0.313, 0.007)
+      .setTranslation(0.19 * Math.sin(angle), 0.33, 0.19 * Math.cos(angle))
+      .setRotation(rotation).setMass(0.15).setFriction(0.6).setCollisionGroups(mask);
+    colliders.push(world.createCollider(plate, body));
+  }
 
   const group = new THREE.Group();
   group.name = id;
@@ -153,34 +158,35 @@ export function spawnTrashBin(ctx: PropSpawnContext, id: string, position: Vec3)
   const mats: THREE.Material[] = [];
 
   if (scene) {
-    const binMat = new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.55, metalness: 0.25 });
+    const binMat = new THREE.MeshStandardMaterial({ color: 0x667787, roughness: 0.55, metalness: 0.25 });
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x242a32, roughness: 0.45, metalness: 0.4 });
     mats.push(binMat, rimMat);
 
-    const bodyGeo = new THREE.CylinderGeometry(0.21, 0.17, 0.64, 16);
-    const rimGeo = new THREE.TorusGeometry(0.21, 0.02, 8, 16);
-    geos.push(bodyGeo, rimGeo);
-
-    const binMesh = new THREE.Mesh(bodyGeo, binMat);
-    binMesh.position.set(0, 0.32, 0);
-    binMesh.castShadow = true;
-    binMesh.receiveShadow = true;
-
-    const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-    rimMesh.rotation.x = Math.PI / 2;
-    rimMesh.position.set(0, 0.64, 0);
-    const paper = new THREE.Group();
-    paper.name = 'contents';
-    const scrap = new THREE.DodecahedronGeometry(0.045);
-    const kraft = new THREE.MeshStandardMaterial({ color: 0xd7c5aa });
-    geos.push(scrap);
-    mats.push(kraft);
-    for (let i = 0; i < 6; i++) {
-      const piece = new THREE.Mesh(scrap, kraft);
-      piece.position.set((i % 2 - 0.5) * 0.12, 0.65, (Math.floor(i / 2) - 1) * 0.11);
-      paper.add(piece);
+    const profile = [[0, 0], [0.17, 0], [0.181, 0.014], [0.184, 0.055], [0.21, 0.63],
+      [0.21, 0.64], [0.198, 0.64], [0.17, 0.03], [0, 0.03]];
+    const shell = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 48);
+    geos.push(shell);
+    const basket = new THREE.Mesh(shell, binMat);
+    basket.castShadow = basket.receiveShadow = true;
+    group.add(basket);
+    for (const [radius, tube, height] of [[0.205, 0.012, 0.64], [0.18, 0.007, 0.023], [0.208, 0.003, 0.59]]) {
+      const geo = new THREE.TorusGeometry(radius, tube, 10, 48);
+      geos.push(geo);
+      const ring = new THREE.Mesh(geo, rimMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = height;
+      group.add(ring);
     }
-    group.add(binMesh, rimMesh, paper);
+    const contents = new THREE.Group();
+    contents.name = 'contents';
+    scraps.forEach(([x, y, z], i) => {
+      const piece = makeScrap(i);
+      piece.position.set(x, y + 0.03, z);
+      geos.push(piece.geometry);
+      mats.push(piece.material);
+      contents.add(piece);
+    });
+    group.add(contents);
   }
 
   registry.register({
@@ -190,7 +196,7 @@ export function spawnTrashBin(ctx: PropSpawnContext, id: string, position: Vec3)
     mobilityState: 'dynamic',
     children: new Set(),
     render: addMeshGroup(scene, group, geos, mats),
-    physics: { body, colliders: [col] },
+    physics: { body, colliders },
   });
 }
 

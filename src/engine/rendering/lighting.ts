@@ -13,7 +13,7 @@ export interface LightZoneDescriptor {
 export interface LightFixtureHandle {
   readonly id: string;
   readonly light: THREE.PointLight;
-  readonly diffuserMesh: THREE.Mesh;
+  readonly diffuserMesh: THREE.Group;
   readonly housingMesh: THREE.Mesh;
 }
 
@@ -45,7 +45,12 @@ export function buildCorridorLighting(
 
   const qualityCfg = QUALITY_SETTINGS[quality];
   const housingGeo = new THREE.BoxGeometry(0.42, 0.06, 1.35);
-  const diffuserGeo = new THREE.BoxGeometry(0.32, 0.03, 1.24);
+  const tubeGeo = new THREE.CylinderGeometry(0.019, 0.019, 1.16, 20).rotateX(Math.PI / 2);
+  const metalCap = new THREE.CylinderGeometry(0.021, 0.021, 0.026, 20).rotateX(Math.PI / 2);
+  const trim = new THREE.BoxGeometry();
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xdbdcd3, roughness: 0.42 });
+  const reflector = new THREE.MeshStandardMaterial({ color: 0x8895a5, metalness: 0.36, roughness: 0.46 });
+  const socket = new THREE.MeshStandardMaterial({ color: 0x303a47, metalness: 0.55 });
   const housingMat = new THREE.MeshStandardMaterial({
     color: 0x5c6470,
     roughness: 0.45,
@@ -53,7 +58,7 @@ export function buildCorridorLighting(
   });
 
   const fixtures: LightFixtureHandle[] = [];
-  const materialsToDispose: THREE.Material[] = [housingMat];
+  const materialsToDispose: THREE.Material[] = [housingMat, ceramic, reflector, socket];
   let shadowLightsUsed = 0;
 
   for (const zone of CORRIDOR_LIGHT_ZONES) {
@@ -69,10 +74,32 @@ export function buildCorridorLighting(
     housingMesh.name = `${zone.id}-housing`;
     housingMesh.position.set(zone.position.x, zone.position.y + 0.03, zone.position.z);
 
-    const diffuserMesh = new THREE.Mesh(diffuserGeo, diffuserMat);
+    const diffuserMesh = new THREE.Group();
     diffuserMesh.name = `${zone.id}-diffuser`;
     diffuserMesh.position.set(zone.position.x, zone.position.y, zone.position.z);
 
+    const bar = (x: number, y: number, z: number, w: number, h: number, d: number, mat: THREE.Material) => {
+      const piece = new THREE.Mesh(trim, mat);
+      piece.position.set(x, y, z);
+      piece.scale.set(w, h, d);
+      housingMesh.add(piece);
+      return piece;
+    };
+    bar(0, -0.045, 0, 0.056, 0.03, 1.22, socket);
+    for (const side of [-1, 1]) {
+      const x = side * 0.092;
+      bar(side * 0.19, -0.059, 0, 0.012, 0.074, 1.32, reflector).rotation.z = side * 0.36;
+      bar(0, -0.055, side * 0.645, 0.41, 0.055, 0.039, housingMat);
+      const tube = new THREE.Mesh(tubeGeo, diffuserMat);
+      tube.position.set(x, -0.045, 0);
+      diffuserMesh.add(tube);
+      for (const end of [-1, 1]) {
+        const cap = new THREE.Mesh(metalCap, socket);
+        cap.position.set(x, -0.075, end * 0.59);
+        housingMesh.add(cap);
+        bar(x, -0.062, end * 0.614, 0.059, 0.068, 0.026, ceramic);
+      }
+    }
     const light = new THREE.PointLight(0xf4f7ff, zone.intensity, zone.distance, 2);
     light.name = `${zone.id}-point`;
     light.position.set(zone.position.x, zone.position.y - 0.14, zone.position.z);
@@ -105,7 +132,9 @@ export function buildCorridorLighting(
     dispose: () => {
       scene.remove(group);
       housingGeo.dispose();
-      diffuserGeo.dispose();
+      tubeGeo.dispose();
+      metalCap.dispose();
+      trim.dispose();
       for (const mat of materialsToDispose) {
         mat.dispose();
       }

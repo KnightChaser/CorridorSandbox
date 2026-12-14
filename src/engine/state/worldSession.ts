@@ -188,8 +188,8 @@ export function createWorldSession(
         continue;
       }
       const lightCol = world.createCollider(
-        rapier.ColliderDesc.cuboid(0.21, 0.04, 0.67)
-          .setTranslation(zone.position.x, zone.position.y + 0.02, zone.position.z)
+        rapier.ColliderDesc.cuboid(0.21, 0.063, 0.67)
+          .setTranslation(zone.position.x, zone.position.y - 0.003, zone.position.z)
           .setCollisionGroups(packCollisionGroups(CollisionGroup.PROP, CollisionGroup.ALL)),
       );
       registry.register({

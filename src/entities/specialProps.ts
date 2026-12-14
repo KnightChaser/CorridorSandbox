@@ -1,3 +1,4 @@
+import { makeScrap, scraps } from './litter';
 import * as THREE from 'three';
 import { bindGlass, type GlassContext } from '../engine/destruction/glass';
 import type { EntityRecord } from '../engine/entities/types';
@@ -36,25 +37,25 @@ function doorMotion({ world }: GlassContext, entity: EntityRecord) {
 function debris({ scene, registry, world, rapier }: GlassContext, parent: EntityRecord,
   kind: 'litter' | 'diffuser-fragment', positions: THREE.Vector3[]) {
   const paper = kind === 'litter';
-  const geometry = paper ? new THREE.DodecahedronGeometry(0.045) : new THREE.BoxGeometry(0.14, 0.022, 0.26);
-  const material = new THREE.MeshStandardMaterial({ color: paper ? 0xd7c5aa : 0xcad7de });
+  const geometry = paper ? null : new THREE.CylinderGeometry(0.018, 0.018, 0.265, 12).rotateX(Math.PI / 2);
+  const material = paper ? null : new THREE.MeshStandardMaterial({ color: 0xcad7de });
   let remaining = positions.length;
   positions.forEach((p, index) => {
     const body = world.createRigidBody(rapier.RigidBodyDesc.dynamic()
       .setTranslation(p.x, p.y, p.z)
       .setLinvel(index % 2 ? 0.42 : -0.42, paper ? 0.45 : -0.3, 0.15 * (index - 3))
       .setAngvel({ x: index - 2, y: 1, z: 2 }));
-    const shape = paper ? rapier.ColliderDesc.ball(0.045) : rapier.ColliderDesc.cuboid(0.07, 0.011, 0.13);
+    const shape = paper ? rapier.ColliderDesc.ball(0.045) : rapier.ColliderDesc.cuboid(0.018, 0.018, 0.1325);
     const col = world.createCollider(shape.setMass(0.045).setFriction(0.75)
       .setCollisionGroups(packCollisionGroups(CollisionGroup.FRAGMENT, CollisionGroup.ALL & ~CollisionGroup.PLAYER)), body);
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = geometry && material ? new THREE.Mesh(geometry, material) : makeScrap(index);
     scene?.add(mesh);
     registry.register({
       id: parent.id + ':' + kind + '-' + index, parentId: parent.id, kind, children: new Set(),
       damageState: 'intact', mobilityState: 'dynamic', physics: { body, colliders: [col] },
       render: { object: mesh, dispose: () => {
         scene?.remove(mesh);
-        if (--remaining === 0) { geometry.dispose(); material.dispose(); }
+        if (paper || --remaining === 0) { mesh.geometry.dispose(); mesh.material.dispose(); }
       } },
     });
   });
@@ -127,7 +128,7 @@ export function createSpecialProps(ctx: GlassContext, lighting?: CorridorLightin
           }
           const center = entity.physics!.colliders[0].translation();
           debris(ctx, entity, 'diffuser-fragment', Array.from({ length: 8 }, (_, i) =>
-            new THREE.Vector3(center.x + (i % 2 ? 0.08 : -0.08), center.y - 0.09,
+            new THREE.Vector3(center.x + (i % 2 ? 0.092 : -0.092), center.y - 0.105,
               center.z + (Math.floor(i / 2) - 1.5) * 0.3)));
         } });
         break;
@@ -141,8 +142,8 @@ export function createSpecialProps(ctx: GlassContext, lighting?: CorridorLightin
           if (contents) contents.visible = false;
           const rotation = new THREE.Quaternion().copy(body.rotation());
           const origin = body.translation();
-          debris(ctx, entity, 'litter', Array.from({ length: 6 }, (_, i) => {
-            const p = new THREE.Vector3((i % 2 - 0.5) * 0.12, 0.69, (Math.floor(i / 2) - 1) * 0.11);
+          debris(ctx, entity, 'litter', scraps.map(([x, y, z]) => {
+            const p = new THREE.Vector3(x, 0.63 + y, z);
             p.applyQuaternion(rotation).add(origin);
             p.y = Math.max(0.05, p.y);
             return p;
