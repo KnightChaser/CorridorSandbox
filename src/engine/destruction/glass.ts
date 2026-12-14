@@ -238,7 +238,7 @@ function spawnShards(
         ),
       body,
     );
-    enableContactEvents(rapier, collider, 20);
+    enableContactEvents(rapier, collider, 2);
 
     const mesh = scene ? new THREE.Mesh(geometry, material) : undefined;
     if (mesh) {

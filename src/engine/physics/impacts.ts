@@ -12,6 +12,7 @@ import type { MutationQueue } from './mutationQueue';
 
 export const IMPACT = {
   minimum: 2,
+  audioMinimum: 0.45,
   panelBreak: 16,
   mark: 12,
   cooldownTicks: 8,
@@ -128,7 +129,7 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
       // Rapier reports summed contact force magnitudes (N). One game point
       // approximates 1 N·s over the fixed step, not a material strength model.
       const severity = contact.totalForceMagnitude() * world.timestep;
-      if (!Number.isFinite(severity) || severity < IMPACT.minimum) {
+      if (!Number.isFinite(severity) || severity < IMPACT.audioMinimum) {
         diagnostics.suppressed += 1;
         return;
       }
@@ -207,8 +208,29 @@ export function createImpacts(rapier: typeof RAPIER, world: RAPIER.World, regist
         });
       }
 
-      collect(left, right, second.componentId ?? right.kind, matLeft, matRight, c1, c2);
-      collect(right, left, first.componentId ?? left.kind, matRight, matLeft, c2, c1);
+      if (severity >= IMPACT.minimum) {
+        collect(left, right, second.componentId ?? right.kind, matLeft, matRight, c1, c2);
+        collect(right, left, first.componentId ?? left.kind, matRight, matLeft, c2, c1);
+      } else if ((canonical.get(pairKey)?.severity ?? 0) < severity) {
+        // Light debris/can contacts below damage threshold still produce canonical audio events.
+        world.contactPair(c1, c2, (manifold) => {
+          if (!manifold.numSolverContacts()) return;
+          const point = manifold.solverContactPoint(0);
+          if (!point) return;
+          canonical.set(pairKey, {
+            contactId,
+            entityA: left.id,
+            entityB: right.id,
+            materialA: matLeft,
+            materialB: matRight,
+            materialPair: canonicalMaterialPair(matLeft, matRight),
+            point: { x: point.x, y: point.y, z: point.z },
+            severity,
+            cause: 'physical',
+            tick,
+          });
+        });
+      }
     });
     for (const contact of canonical.values()) {
       diagnostics.canonicalContacts += 1;

@@ -23,6 +23,7 @@ export const AUDIO_MANIFEST: Record<Cue, CueSpec> = {
   click: { bus: 'actions', priority: 'high', pitchRange: [0.98, 1.02], spatial: false },
   step: { bus: 'footsteps', priority: 'normal', pitchRange: [0.93, 1.07], spatial: true },
   metal: { bus: 'impacts', priority: 'low', pitchRange: [0.92, 1.08], spatial: true },
+  heavyMetal: { bus: 'impacts', priority: 'high', pitchRange: [0.65, 0.78], spatial: true },
   tin: { bus: 'impacts', priority: 'low', pitchRange: [0.94, 1.12], spatial: true },
   wood: { bus: 'impacts', priority: 'low', pitchRange: [0.93, 1.07], spatial: true },
   thud: { bus: 'impacts', priority: 'low', pitchRange: [0.9, 1.05], spatial: true },

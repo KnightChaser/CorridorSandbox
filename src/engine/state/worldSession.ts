@@ -242,7 +242,8 @@ export function createWorldSession(
           surfaceMaterial,
         });
         if (entity.physics?.body) {
-          enableContactEvents(rapier, collider);
+          const threshold = entity.kind === 'vending-item' ? 2 : 10;
+          enableContactEvents(rapier, collider, threshold);
         }
       });
     }

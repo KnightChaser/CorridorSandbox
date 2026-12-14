@@ -46,7 +46,7 @@ export const clips = {
   ]
 } as const;
 
-export type Cue = keyof typeof clips | 'swing' | 'pop' | 'failure' | 'click';
+export type Cue = keyof typeof clips | 'swing' | 'pop' | 'failure' | 'click' | 'heavyMetal';
 type Point = { x: number; y: number; z: number };
 export type Play = (cue: Cue, point?: Point, level?: number) => void;
 
@@ -81,13 +81,28 @@ export function createSoundRouter(play: Play, kind: (id: string) => string | und
     },
     canonicalContact(contact: CanonicalContactEvent) {
       const { entityA, entityB, materialA, materialB, tick, severity, point } = contact;
-      if (severity < 3) return;
+      const isLightDebris =
+        materialA === 'aluminum' ||
+        materialB === 'aluminum' ||
+        materialA === 'glass' ||
+        materialB === 'glass';
+      const minSeverity = isLightDebris ? 0.45 : 2.5;
+      if (severity < minSeverity) return;
       for (const [pair, until] of recent) if (until <= tick) recent.delete(pair);
       const pair = [entityA, entityB].sort().join('|');
       if (recent.has(pair)) return;
-      recent.set(pair, tick + 14);
-      const cue = resolveMaterialPairCue(materialA, materialB, severity);
-      play(cue, point, Math.min(0.8, severity / 24));
+      recent.set(pair, tick + (isLightDebris ? 5 : 14));
+      let cue = resolveMaterialPairCue(materialA, materialB, severity);
+      if (
+        cue === 'metal' &&
+        (kind(entityA) === 'vending-housing' || kind(entityB) === 'vending-housing')
+      ) {
+        cue = 'heavyMetal';
+      }
+      const level = isLightDebris
+        ? Math.min(0.95, Math.max(0.28, severity / 10))
+        : Math.min(0.9, Math.max(0.35, severity / 20));
+      play(cue, point, level);
     },
     walk({ position, grounded, crouching }: Pick<PlayerState, 'position' | 'grounded' | 'crouching'>) {
       if (previous && grounded) {

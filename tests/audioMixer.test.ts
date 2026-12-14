@@ -53,6 +53,43 @@ describe('Task 18 — Audio mixer, priority, and canonical routing', () => {
     });
 
     expect(play).toHaveBeenCalledTimes(1);
-    expect(play).toHaveBeenCalledWith('tin', point, 0.5);
+    expect(play).toHaveBeenCalledWith('tin', point, 0.95);
+  });
+
+  it('routes vending-housing steel hits to heavyMetal and light aluminum can drops to tin', () => {
+    const play = vi.fn();
+    const router = createSoundRouter(play, (id) =>
+      id === 'vending-01:housing' ? 'vending-housing' : 'chair',
+    );
+    const point = { x: 1.9, y: 1.0, z: 0 };
+
+    router.canonicalContact({
+      contactId: '10:3:4',
+      entityA: 'chair-01',
+      entityB: 'vending-01:housing',
+      materialA: 'wood',
+      materialB: 'steel',
+      materialPair: 'steel:wood',
+      point,
+      severity: 12,
+      cause: 'physical',
+      tick: 10,
+    });
+
+    router.canonicalContact({
+      contactId: '11:5:6',
+      entityA: 'vending-01:item-01',
+      entityB: 'corridor:floor',
+      materialA: 'aluminum',
+      materialB: 'ceramic',
+      materialPair: 'aluminum:ceramic',
+      point,
+      severity: 0.9,
+      cause: 'physical',
+      tick: 11,
+    });
+
+    expect(play).toHaveBeenNthCalledWith(1, 'heavyMetal', point, 0.6);
+    expect(play).toHaveBeenNthCalledWith(2, 'tin', point, 0.28);
   });
 });
