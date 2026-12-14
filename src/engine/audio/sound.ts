@@ -1,6 +1,14 @@
-import { clips, hasRoom, type Cue, type Play } from './routing';
+import { AUDIO_MANIFEST, canAllocateVoice, type AudioBus } from './manifest';
+import { clips, type Cue, type Play } from './routing';
 import type { Camera } from 'three';
 import { Vector3 } from 'three';
+
+export interface AudioDiagnostics {
+  loadedSamples: number;
+  failedSamples: number;
+  activeVoices: number;
+  suppressed: number;
+}
 
 function synth(context: AudioContext, cue: Cue | 'hum') {
   const hum = cue === 'hum';
@@ -23,45 +31,120 @@ function synth(context: AudioContext, cue: Cue | 'hum') {
   return buffer;
 }
 
+function createCorridorImpulse(context: AudioContext): AudioBuffer {
+  const duration = 0.45;
+  const length = Math.floor(context.sampleRate * duration);
+  const buffer = context.createBuffer(2, length, context.sampleRate);
+  let seed = 1337;
+  const nextRand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return (seed / 4294967296) * 2 - 1;
+  };
+  for (let ch = 0; ch < 2; ch += 1) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < length; i += 1) {
+      const decay = Math.exp(-6.5 * (i / length));
+      data[i] = nextRand() * decay * 0.35;
+    }
+  }
+  return buffer;
+}
+
 function mixer(context: AudioContext) {
   const master = context.createGain();
   master.connect(context.destination);
+
+  const buses: Record<AudioBus, GainNode> = {
+    ambience: context.createGain(),
+    impacts: context.createGain(),
+    actions: context.createGain(),
+    footsteps: context.createGain(),
+  };
+
+  buses.ambience.gain.value = 0.7;
+  buses.impacts.gain.value = 1.0;
+  buses.actions.gain.value = 1.0;
+  buses.footsteps.gain.value = 0.85;
+
+  for (const bus of Object.values(buses)) {
+    bus.connect(master);
+  }
+
+  let wetGain: GainNode | undefined;
+  if (typeof context.createConvolver === 'function') {
+    const convolver = context.createConvolver();
+    convolver.buffer = createCorridorImpulse(context);
+    wetGain = context.createGain();
+    wetGain.gain.value = 0.18;
+    buses.impacts.connect(convolver);
+    buses.actions.connect(convolver);
+    convolver.connect(wetGain);
+    wetGain.connect(master);
+  }
+
   const samples = new Map<string, AudioBuffer>();
   const voices = new Set<AudioBufferSourceNode>();
+  const diagnostics = {
+    loadedSamples: 0,
+    failedSamples: 0,
+    suppressed: 0,
+  };
+
   const hum = context.createBufferSource();
   hum.buffer = synth(context, 'hum');
   hum.loop = true;
-  hum.connect(master);
+  hum.connect(buses.ambience);
   master.gain.value = 0;
   hum.start();
 
   for (const name of Object.values(clips).flat()) {
-    void fetch(import.meta.env.BASE_URL + 'audio/' + name + '.ogg').then(response => response.arrayBuffer())
-      .then(bytes => context.decodeAudioData(bytes))
-      .then(buffer => samples.set(name, buffer))
-      .catch(() => { /* use synthesized fallback */ });
+    void fetch(import.meta.env.BASE_URL + 'audio/' + name + '.ogg')
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((bytes) => context.decodeAudioData(bytes))
+      .then((buffer) => {
+        samples.set(name, buffer);
+        diagnostics.loadedSamples += 1;
+      })
+      .catch(() => {
+        diagnostics.failedSamples += 1;
+      });
   }
 
   const play: Play = (cue, point, level = 0.55) => {
-    if (!hasRoom(voices.size, cue)) return;
+    const spec = AUDIO_MANIFEST[cue];
+    if (!canAllocateVoice(voices.size, spec.priority)) {
+      diagnostics.suppressed += 1;
+      return;
+    }
+
     const variants = clips[cue as keyof typeof clips];
     const sample = variants?.[Math.floor(Math.random() * variants.length)];
     if (!sample || !samples.has(sample)) {
       if (!samples.has(cue)) samples.set(cue, synth(context, cue));
     }
     const source = context.createBufferSource();
-    source.buffer = samples.get(sample) ?? samples.get(cue)!;
-    source.playbackRate.value = 0.95 + Math.random() * 0.1;
+    source.buffer = (sample ? samples.get(sample) : undefined) ?? samples.get(cue)!;
+    const [minPitch, maxPitch] = spec.pitchRange;
+    source.playbackRate.value = minPitch + Math.random() * (maxPitch - minPitch);
+
     const gain = context.createGain();
     gain.gain.value = level;
     source.connect(gain);
-    const pan = point && context.createPanner();
+
+    const targetBus = buses[spec.bus];
+    const pan = spec.spatial && point ? context.createPanner() : undefined;
     if (pan && point) {
       pan.setPosition(point.x, point.y, point.z);
       pan.refDistance = 1.6;
       gain.connect(pan);
-      pan.connect(master);
-    } else gain.connect(master);
+      pan.connect(targetBus);
+    } else {
+      gain.connect(targetBus);
+    }
+
     source.onended = () => {
       voices.delete(source);
       source.disconnect();
@@ -71,10 +154,21 @@ function mixer(context: AudioContext) {
     source.start();
     voices.add(source);
   };
-  return { master, play, stop() {
-    for (const voice of voices) voice.stop();
-    voices.clear();
-  } };
+
+  return {
+    master,
+    play,
+    getDiagnostics: (): AudioDiagnostics => ({
+      loadedSamples: diagnostics.loadedSamples,
+      failedSamples: diagnostics.failedSamples,
+      activeVoices: voices.size,
+      suppressed: diagnostics.suppressed,
+    }),
+    stop() {
+      for (const voice of voices) voice.stop();
+      voices.clear();
+    },
+  };
 }
 
 export function createAudio() {
@@ -95,6 +189,8 @@ export function createAudio() {
   };
   return {
     play,
+    getDiagnostics: (): AudioDiagnostics =>
+      mix?.getDiagnostics() ?? { loadedSamples: 0, failedSamples: 0, activeVoices: 0, suppressed: 0 },
     unlock() {
       try {
         context ??= new AudioContext();

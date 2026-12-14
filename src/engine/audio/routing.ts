@@ -1,5 +1,6 @@
-import type { ImpactEvent } from '../physics/impacts';
+import type { CanonicalContactEvent, ImpactEvent } from '../physics/impacts';
 import type { PlayerState } from '../physics/playerController';
+import { resolveMaterialPairCue } from './manifest';
 
 export const clips = {
   'step': [
@@ -77,6 +78,16 @@ export function createSoundRouter(play: Play, kind: (id: string) => string | und
       recent.set(pair, tick + 14);
       play(material(kind(targetId)) ?? material(kind(sourceId)) ?? 'thud', point,
         Math.min(0.8, severity / 24));
+    },
+    canonicalContact(contact: CanonicalContactEvent) {
+      const { entityA, entityB, materialA, materialB, tick, severity, point } = contact;
+      if (severity < 3) return;
+      for (const [pair, until] of recent) if (until <= tick) recent.delete(pair);
+      const pair = [entityA, entityB].sort().join('|');
+      if (recent.has(pair)) return;
+      recent.set(pair, tick + 14);
+      const cue = resolveMaterialPairCue(materialA, materialB, severity);
+      play(cue, point, Math.min(0.8, severity / 24));
     },
     walk({ position, grounded, crouching }: Pick<PlayerState, 'position' | 'grounded' | 'crouching'>) {
       if (previous && grounded) {

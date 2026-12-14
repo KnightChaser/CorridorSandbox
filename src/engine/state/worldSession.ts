@@ -147,10 +147,18 @@ export function createWorldSession(
     mutationQueue = createMutationQueue();
     marks = createImpactMarks(scene);
     sounds = createSoundRouter(play, id => registry.get(id)?.kind);
-    impacts = createImpacts(rapier, world, registry, mutationQueue, event => {
-      marks.add(event);
-      sounds.impact(event);
-    });
+    impacts = createImpacts(
+      rapier,
+      world,
+      registry,
+      mutationQueue,
+      (event) => {
+        marks.add(event);
+      },
+      (contact) => {
+        sounds.canonicalContact(contact);
+      },
+    );
 
     let shellColliders: RAPIER.Collider[];
     if (scene) {
