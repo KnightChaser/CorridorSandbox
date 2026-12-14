@@ -2,12 +2,12 @@
 
 ## Current checkpoint
 
-- 2026-12-14T19:50:00+09:00 · Antigravity · main · clean after Task 18 commits (after `6fdc606`)
-- Authorized scope — Task 18 only, audio mixer and semantic routing. READY_FOR_REVIEW. No v1.1 tasks accepted.
-- Last accepted task — 11. Task 10 audio (ISSUE-002), Task 12 hardware review, Task 13 baseline, Task 14 capabilities, Task 15 damage, Task 16 fracture, and Task 17 contacts remain READY_FOR_REVIEW. User authorized Task 18 with prior reviews pending.
+- 2026-12-14T20:00:00+09:00 · Antigravity · main · clean after Task 19 commits (after `1d47dc7`)
+- Authorized scope — Task 19 only, audio asset upgrade and listening gate. READY_FOR_REVIEW. No v1.1 tasks accepted.
+- Last accepted task — 11. Task 10 audio (ISSUE-002), Task 12 hardware review, Task 13 baseline, Task 14 capabilities, Task 15 damage, Task 16 fracture, Task 17 contacts, and Task 18 audio mixer remain READY_FOR_REVIEW. User authorized Task 19 with prior reviews pending.
 - [Milestone contract](SPECIFICATION-v1.1.0.md) supplements [v1.0 contract](SPECIFICATION.md). Follow [AGENTS.md](../AGENTS.md), [decisions](DECISIONS.md) and [asset credits](ASSETS.md).
 - [Complete v1.0 checkpoint and history](checkpoints/v1.0.0.md). No source differences from the release at start.
-- Run `npm.cmd run dev` at http://127.0.0.1:5173. Next eligible — Task 19 only after explicit authorization. [Baseline and hardware instructions](BASELINE-v1.1.0.md). Final report due at Task 21.
+- Run `npm.cmd run dev` at http://127.0.0.1:5173. Next eligible — Task 20 only after explicit authorization. [Baseline and hardware instructions](BASELINE-v1.1.0.md). Final report due at Task 21.
 
 | Task | Dependency | Status | Evidence / commit |
 |---|---|---|---|
@@ -17,7 +17,7 @@
 | 16 Impact-aware glass fracture | 15 | READY_FOR_REVIEW | Task 16 local commits |
 | 17 Material-aware contacts | 16 | READY_FOR_REVIEW | Task 17 local commits |
 | 18 Audio mixer and routing | 17 | READY_FOR_REVIEW | Task 18 local commits |
-| 19 Audio asset upgrade | 18 | NOT_STARTED | — |
+| 19 Audio asset upgrade | 18 | READY_FOR_REVIEW | Task 19 local commits |
 | 20 Persistent surface effects | 19 | NOT_STARTED | — |
 | 21 Regression and release candidate | 20 | NOT_STARTED | — |
 
@@ -28,9 +28,9 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / ACCEPTED. Use
 | Check | Outcome | Evidence |
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | No diagnostics |
-| `npm.cmd test` | PASS | 55/55, 18 files (`tests/audioMixer.test.ts` added) |
-| `npm.cmd run build` | PASS | 716 ms, existing large chunk warning |
-| `npm.cmd run test:e2e -- audio.spec.ts --workers=1` | PASS | 2/2 in 42.9 s, headless Chromium |
+| `npm.cmd test` | PASS | 56/56, 19 files (`tests/audioAssets.test.ts` added) |
+| `npm.cmd run build` | PASS | 779 ms, existing large chunk warning |
+| `npm.cmd run test:e2e -- audio.spec.ts --workers=1` | PASS | 2/2 in 45.7 s, headless Chromium |
 | Production preview | PASS | Chromium reached Play, no debug API with ?stress, no console or page errors |
 | Hardware | INCOMPLETE | Targeted command with `--headed` closed during sampling at 48c98bb. No report. |
 | Visual/audio/manual | PENDING | User hardware and listening reviews remain open |
@@ -46,6 +46,14 @@ Statuses: NOT_STARTED / IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / ACCEPTED. Use
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log
+
+### Task 19 — Audio asset upgrade and listening gate (2026-12-14T20:00:00+09:00)
+
+- Antigravity, main (after `1d47dc7`). Authorized scope: Task 19 only. No push.
+- Upgraded `src/engine/audio/sound.ts` to address `ISSUE-002`: boosted `glass` gain (`1.45x` capped at `1.0`) with crisp high-frequency shatter synth, upgraded `pop` to a clean descending pulse (`420 Hz -> 95 Hz`), and upgraded `failure` to an electrical pop + crackle.
+- Added `tests/audioAssets.test.ts` verifying all 19 `public/audio/*.ogg` clips exist, are non-empty, and have valid `OggS` headers; updated `docs/ASSETS.md`. `ISSUE-002` remains open pending user listening sign-off.
+- Validation: `npm.cmd run typecheck` PASS; `npm.cmd test` PASS (56/56, 19 files); `npm.cmd run build` PASS (779 ms); `npm.cmd run test:e2e -- audio.spec.ts --workers=1` PASS (2/2 in 45.7 s).
+- Next eligible: Task 20 only after explicit user authorization. Keep Task 10 (ISSUE-002), Task 12 hardware review, Task 13 baseline, Task 14 capabilities, Task 15 damage, Task 16 fracture, Task 17 contacts, and Task 18 audio mixer visible.
 
 ### Task 18 — Audio mixer and semantic event routing (2026-12-14T19:50:00+09:00)
 

@@ -34,3 +34,9 @@ Local Ogg clips in `public/audio/`, copied unchanged from each archive's Audio f
 - [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio) by Kenney Vleugels. beltHandle1, cloth1, doorOpen_1 and doorClose_1.
 
 Original synthesized hum, feedback, tool cues and missing-clip fallbacks in `src/engine/audio/` are CC0-1.0. No external runtime services. If Web Audio is unavailable the game runs silently.
+
+## Task 19 audio upgrade & listening gate (2026-12-14)
+
+All 19 local `.ogg` clips in `public/audio/` are verified present and valid `OggS` containers (`tests/audioAssets.test.ts`). `src/engine/audio/sound.ts` upgrades `glass` gain staging (`1.45x` capped at `1.0`) and procedural synthesis for `glass`, `pop` (descending pulse), and `failure` (electrical pop + crackle) to address `ISSUE-002`.
+
+User listening sign-off remains pending (`ISSUE-002` stays open until manual listening review).
