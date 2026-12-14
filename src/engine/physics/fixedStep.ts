@@ -1,5 +1,6 @@
 export interface FixedStepRunner {
   advance: (rawDeltaSeconds: number, onStep: (dt: number) => void) => number;
+  reset: () => void;
   resetAccumulator: () => void;
   getDroppedSteps: () => number;
 }
@@ -30,6 +31,9 @@ export function createFixedStepRunner(
         steps += 1;
       }
       return steps;
+    },
+    reset: () => {
+      accumulator = droppedSteps = 0;
     },
     resetAccumulator: () => {
       accumulator = 0;

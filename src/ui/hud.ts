@@ -3,6 +3,8 @@ import type { RegistryStats } from '../engine/entities/types';
 import type { PlayerState } from '../engine/physics/playerController';
 
 export interface DebugHudSnapshot {
+  markCount: number;
+  glassBreaks: number;
   impacts: readonly ImpactEvent[];
   heldId: string | undefined;
   equippedId: string | undefined;
@@ -16,6 +18,7 @@ export interface DebugHudSnapshot {
 }
 
 export interface HudController {
+  requestReset: () => void;
   setPaused: (paused: boolean) => void;
   toggleDebug: () => boolean;
   isDebugVisible: () => boolean;
@@ -39,13 +42,22 @@ export function createHud(
   const handleResumeClick = (): void => {
     onResumeRequest();
   };
-  const handleResetClick = (): void => {
+  const dialog = document.querySelector<HTMLDialogElement>('#reset-dialog')!;
+  const cancel = dialog.querySelector<HTMLButtonElement>('#cancel-reset')!;
+  const handleResetClick = () => dialog.showModal();
+  const dismiss = () => dialog.close();
+  const confirm = (event: SubmitEvent) => {
+    event.preventDefault();
+    dialog.close();
     onResetRequest();
   };
+  cancel.addEventListener('click', dismiss);
+  dialog.addEventListener('submit', confirm);
   resumeButtonEl.addEventListener('click', handleResumeClick);
   resetButtonEl.addEventListener('click', handleResetClick);
 
   return {
+    requestReset: handleResetClick,
     setPaused: (paused: boolean) => {
       pauseOverlayEl.classList.toggle('is-hidden', !paused);
       crosshairEl.classList.toggle('is-hidden', paused);
@@ -77,6 +89,7 @@ export function createHud(
         `Pos: (${position.x.toFixed(2)}, ${position.y.toFixed(2)}, ${position.z.toFixed(2)})`,
         `Grounded: ${grounded ? 'yes' : 'no'} | Crouch: ${crouching ? 'yes' : 'no'}`,
         `Entities: ${entityCount} | DynBodies: ${dynamicBodyCount} (sleep: ${sleepingBodyCount}) | Colliders: ${colliderCount}`,
+        `Marks: ${snapshot.markCount} | Broken panes: ${snapshot.glassBreaks}`,
         `Held: ${snapshot.heldId ?? '-'} | Equipped: ${snapshot.equippedId ?? '-'}`,
         `Dropped steps: ${snapshot.droppedSteps} | Paused: ${snapshot.paused ? 'yes' : 'no'}`,
         `Colliders (F4): ${snapshot.colliderDebug ? 'ON' : 'OFF'}`,
@@ -85,6 +98,8 @@ export function createHud(
       ].join('\n');
     },
     dispose: () => {
+      cancel.removeEventListener('click', dismiss);
+      dialog.removeEventListener('submit', confirm);
       resumeButtonEl.removeEventListener('click', handleResumeClick);
       resetButtonEl.removeEventListener('click', handleResetClick);
     },

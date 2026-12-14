@@ -12,13 +12,13 @@
       <div id="pause-overlay" class="pause-overlay is-hidden">
         <div class="pause-card">
           <h1 class="pause-card__title">Corridor Sandbox</h1>
-          <p class="pause-card__subtitle">Equippable sandbox tools</p>
+          <p class="pause-card__subtitle">Changes last until you reset or reload.</p>
           <ul class="pause-card__controls">
             <li><strong>WASD</strong> Move &nbsp;|&nbsp; <strong>Mouse</strong> Look</li>
             <li><strong>Shift</strong> Sprint &nbsp;|&nbsp; <strong>Space</strong> Jump &nbsp;|&nbsp; <strong>Ctrl</strong> Crouch</li>
             <li><strong>Q</strong> Equip / drop &nbsp;|&nbsp; <strong>LMB</strong> Use tool</li>
             <li>Find the bat and handgun on the shelf left of spawn.</li>
-            <li><strong>F3</strong> Debug HUD &nbsp;|&nbsp; <strong>F4</strong> Collider Wireframe &nbsp;|&nbsp; <strong>Esc</strong> Pause</li>
+            <li><strong>F3</strong> Debug HUD &nbsp;|&nbsp; <strong>F4</strong> Collider Wireframe &nbsp;|&nbsp; <strong>Esc</strong> Pause &nbsp;|&nbsp; <strong>R</strong> Reset</li>
           </ul>
           <p>
             <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.35"></label>
@@ -30,6 +30,14 @@
           </div>
         </div>
       </div>
+      <dialog id="reset-dialog" class="pause-card" aria-labelledby="reset-title">
+        <h2 class="pause-card__title" id="reset-title">Reset the corridor?</h2>
+        <p>This clears all damage, debris and marks, restores every object and returns you to the start.</p>
+        <form method="dialog" class="pause-card__actions">
+          <button type="button" class="pause-card__button pause-card__button--secondary" id="cancel-reset" autofocus>Cancel</button>
+          <button class="pause-card__button" id="confirm-reset">Reset scene</button>
+        </form>
+      </dialog>
       <pre id="debug-hud" class="debug-hud is-hidden"></pre>
       <div id="status-overlay" class="status-overlay" role="status" aria-live="polite"></div>
     </div>

@@ -76,13 +76,14 @@ async function bootstrap(): Promise<void> {
       () => { audio.unlock(); input.requestLock(); },
       () => {
         session.reset();
-        fixedStep.resetAccumulator();
+        fixedStep.reset();
         syncCamera();
       },
     );
 
     const input = createInputController({
       canvas,
+      onReset: hud.requestReset,
       onFlashlight: () => {
         if (!paused) {
           session.toggleFlashlight();
@@ -108,7 +109,6 @@ async function bootstrap(): Promise<void> {
         paused = nextPaused;
         audio.pause(paused);
         session.getGrab().pause(paused);
-        if (paused) session.getGrab().release();
         fixedStep.resetAccumulator();
         hud.setPaused(paused);
       },
@@ -148,6 +148,8 @@ async function bootstrap(): Promise<void> {
       hud.updateDebug({
         heldId: grab.heldId(),
         equippedId: grab.equippedId(),
+        markCount: session.getMarkCount(),
+        glassBreaks: session.getGlassEvents().length,
         impacts: session.getImpacts(),
         fps: 1000 / Math.max(smoothedFrameMs, 0.1),
         frameMs: smoothedFrameMs,

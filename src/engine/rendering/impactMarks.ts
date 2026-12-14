@@ -36,9 +36,11 @@ export function createImpactMarks(scene: THREE.Scene | null) {
       scene?.remove(batch);
       batch.dispose();
     }
+    batches.length = 0;
     geometry.dispose();
     material.dispose();
   }
 
-  return { add, dispose };
+  const count = () => batches.length ? (batches.length - 1) * 128 + batches.at(-1)!.count : 0;
+  return { add, count, dispose };
 }

@@ -2,6 +2,7 @@ import type { PlayerInputState } from '../engine/physics/playerController';
 
 export interface InputControllerOptions {
   canvas: HTMLCanvasElement;
+  onReset: () => void;
   onEquip: () => void;
   onUse: () => void;
   onGrab: () => void;
@@ -52,6 +53,13 @@ export function createInputController(options: InputControllerOptions): InputCon
       return;
     }
     if (event.target instanceof HTMLElement && event.target.closest('button, input, textarea, select, [contenteditable]')) return;
+    if (event.code === 'KeyR' && !event.repeat) {
+      clearHeldKeys();
+      onPauseChange(true);
+      document.exitPointerLock();
+      options.onReset();
+      return;
+    }
     if (event.code === 'KeyF' && !event.repeat) options.onFlashlight();
     if (event.code === 'KeyQ' && !event.repeat) options.onEquip();
     if (event.code === 'KeyE' && !event.repeat) options.onGrab();

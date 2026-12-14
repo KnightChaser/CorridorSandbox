@@ -34,6 +34,7 @@ export interface WorldSession {
   getMutationQueue: () => MutationQueue;
   toggleFlashlight: () => void;
   getGlassEvents: () => readonly GlassBreakEvent[];
+  getMarkCount: () => number;
   getImpacts: () => readonly ImpactEvent[];
   getGrab: () => ReturnType<typeof createGrabController>;
   getPlayer: () => PlayerController;
@@ -299,6 +300,7 @@ export function createWorldSession(
     getGrab: () => grab,
     toggleFlashlight: () => { flashlight.visible = !flashlight.visible; },
     getGlassEvents: () => glassEvents,
+    getMarkCount: () => marks.count(),
     getImpacts: () => impacts.history(),
     getPlayer: () => player,
     step: (dt: number, input: PlayerInputState) => {
