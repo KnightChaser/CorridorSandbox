@@ -4,14 +4,14 @@
 
 ## Current checkpoint (read first)
 
-- Last updated: 2026-12-14T18:12:43+09:00
+- Last updated: 2026-12-14T18:22:46+09:00
 - Agent / model: Codex / GPT-6
-- Branch / HEAD before checkpoint commit: `main` / `2a38ddb`
+- Branch / HEAD before checkpoint commit: `main` / `dec6bee`
 - Last accepted task: Task 09 — Equippable sandbox tools
-- Current authorized task: Task 10 — Soundscape and audio events only
+- Current authorized task: Task 11 — State retention and full reset only
 - Overall status: READY_FOR_REVIEW
-- Pending user review: Task 10 listening check
-- Recommended next task: Task 11 only after review and authorization
+- Pending user review: Task 11 walkthrough. Task 10 audio polish deferred by user.
+- Recommended next task: Task 12 only after review and authorization
 - Run command: `npm run dev` (`http://127.0.0.1:5173`, use `npm ci` first on a fresh checkout)
 - Blocking issues: none
 - Important decisions / links: `docs/SPECIFICATION.md`; `AGENTS.md`; `docs/DECISIONS.md`; `docs/ASSETS.md`; `README.md`
@@ -33,7 +33,7 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | 08 | Special props and lighting | 07 | ACCEPTED |
 | 09 | Equippable sandbox tools | 08 | ACCEPTED |
 | 10 | Soundscape and audio events | 09 | READY_FOR_REVIEW |
-| 11 | State retention and full reset | 10 | NOT_STARTED |
+| 11 | State retention and full reset | 10 | READY_FOR_REVIEW |
 | 12 | Stress tests and release | 11 | NOT_STARTED |
 
 ## Latest validation
@@ -41,18 +41,27 @@ Use NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Only mark ACC
 | Command / check | Status | Actual result / evidence |
 |---|---|---|
 | `npm.cmd run typecheck` | PASS | TypeScript, no diagnostics |
-| `npm.cmd test` | PASS | 39/39 in 13 files |
-| `npm.cmd run build` | PASS | Vite 626 ms, large chunk warning |
+| `npm.cmd test` | PASS | 40/40 in 13 files |
+| `npm.cmd run build` | PASS | Vite 338 ms, large chunk warning |
 | `npm.cmd run test:e2e -- --workers=1` | PASS | Chromium 7/7 in 1.2 min, terminal color warning |
 | `git diff --cached --check` | PASS | Checked each commit |
-| Manual play | PENDING | Task 10 listening steps below |
+| Manual play | PENDING | Task 11 walkthrough below |
 
 ## Open issues / decisions
+
+- ISSUE-002 (DEFERRED by user). Tool effect sounds like a clank and glass shattering is barely audible. User plans to add audio assets later and authorized Task 11 without signing off on sound quality. No sound changes in Task 11.
 
 - `ISSUE-001` (RESOLVED 2026-12-14): Installed Playwright Chromium (`npx playwright install chromium`) and ran `npm run test:e2e` outside sandbox; `e2e/smoke.spec.ts` passed (1/1 in 7.5s).
 - Record unresolved compromises, deferred features, accepted deviations, and exact reproduction steps. Do not hide failures.
 
 ## Handoff log (append newest first)
+
+### Task 11 — State retention and full reset (2026-12-14T18:22:46+09:00)
+
+- Codex / GPT-6 on main from clean 254d2a1. READY_FOR_REVIEW. No new dependencies. Task 10 validation was 39/39 unit and 7/7 Chromium, typecheck and build passed.
+- 77e4e54 changed index.html, src/style.css, main.ts, ui/hud.ts, ui/inputController.ts and engine fixedStep, impactMarks and worldSession. R and the pause menu open confirmation. Pausing previously released carried objects. Ownership now persists. F3 shows broken panes and marks. Full reset clears dropped steps. Existing shell batches persist without expiry, and teardown clears them. Existing pause silences effects and suspends the single hum. Preferences survive reset.
+- dec6bee updated tests/worldSession.test.ts, tests/impacts.test.ts and e2e/audio.spec.ts and equipment.spec.ts. npm.cmd test -- tests/worldSession.test.ts passed 2/2. Ten resets after spills and door motion matched initial IDs, relationships, poses, states, registry and Rapier counts. A sleeping shard retained pose and scene membership through walking away and back and woke on collision. Chromium covered both cancel paths, resume and confirmation. Full suite above includes existing clock, TV, light, glass, vending stock and attachment checks.
+- README records tab lifetime and controls. Manual check pending. Run npm run dev, F3, move a chair, detach a prop, spill a bin and vending contents, damage glass, TV, clock and a light, leave wall marks and open the door. Walk away and return, disturb old debris, carry an object and press R then Esc. Resume and check ownership and poses. Confirm Reset Scene and verify spawn, restored lights and inventory, empty hands, no debris or marks, and one ambient loop on resume. Reload also starts fresh. Stop before Task 12.
 
 ### Task 10 — Soundscape and audio events (2026-12-14T18:12:43+09:00)
 
